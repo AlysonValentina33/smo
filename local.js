@@ -89,11 +89,11 @@ const Sync={token:null,exp:0,tc:null,st:'',quando:0,rodando:false,t:null,erro:''
     try{await this.carregarGIS()}catch(e){this.erro='Não consegui falar com o Google';this.ui();return false}
     const eu=await meta('eu');
     return new Promise(res=>{this.tc=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,hint:eu&&eu.id||undefined,
-      callback:async r=>{if(r&&r.access_token){this.token=r.access_token;this.exp=now()+(r.expires_in||3600)*1000;await setMeta('token',{t:this.token,exp:this.exp});this.erro='';this.perfil();res(true)}else{this.erro='Login do Google não concluído';this.ui();res(false)}},
+      callback:async r=>{if(r&&r.access_token&&!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file')){this.token=null;this.consent=true;try{await setMeta('token',null)}catch(e){}this.erro='Faltou marcar a permissão do Google Drive. Toque e marque a caixa do Drive';this.ui();res(false);return}if(r&&r.access_token){this.consent=false;this.token=r.access_token;this.exp=now()+(r.expires_in||3600)*1000;await setMeta('token',{t:this.token,exp:this.exp});this.erro='';this.perfil();res(true)}else{this.erro='Login do Google não concluído';this.ui();res(false)}},
       error_callback:e=>{this.erro=e&&e.type==='popup_closed'?'Login do Google cancelado':'Toque para entrar no Google';this.ui();res(false)}});
-      try{this.tc.requestAccessToken({prompt:interativo?'':'none'})}catch(e){res(false)}})},
+      try{this.tc.requestAccessToken({prompt:interativo?(this.consent?'consent':''):'none'})}catch(e){res(false)}})},
   async perfil(){try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+this.token}});if(!r.ok)return;const p=await r.json();await setMeta('eu',{id:p.email,name:p.name||p.email});const m=(await meta('nomes'))||{};m[p.email]=p.name||p.email;await setMeta('nomes',m)}catch(e){}},
-  async api(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+this.token}});if(r.status===401){this.token=null;throw Object.assign(new Error('auth'),{code:401})}if(!r.ok)throw new Error('Drive '+r.status+' '+(await r.text()).slice(0,200));return r},
+  async api(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+this.token}});if(r.status===401){this.token=null;throw Object.assign(new Error('auth'),{code:401})}if(r.status===403){const tx=await r.text();if(/insufficient|scope/i.test(tx)){this.token=null;this.consent=true;setMeta('token',null).catch(()=>{});throw Object.assign(new Error('escopo'),{code:'escopo'})}throw new Error('Drive 403 '+tx.slice(0,200))}if(!r.ok)throw new Error('Drive '+r.status+' '+(await r.text()).slice(0,200));return r},
   async achar(nome,mime,pai){const q=["name='"+nome.replace(/'/g,"\\'")+"'","trashed=false"];if(mime)q.push("mimeType='"+mime+"'");if(pai)q.push("'"+pai+"' in parents");
     const r=await(await this.api('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id,name,modifiedTime,headRevisionId)&q='+encodeURIComponent(q.join(' and ')))).json();return(r.files||[])[0]||null},
   async pasta(nome,pai){const F='application/vnd.google-apps.folder';let f=await this.achar(nome,F,pai);if(f)return f.id;
@@ -127,7 +127,7 @@ const Sync={token:null,exp:0,tc:null,st:'',quando:0,rodando:false,t:null,erro:''
         await this.subir({name:ARQ_DADOS,parents:f?undefined:[raiz],mimeType:'application/json'},new Blob([JSON.stringify(out)],{type:'application/json'}),f&&f.id);
         const lim=[];for(const m of C.values())for(const r of m.values())if(r.dirty){r.dirty=0;lim.push(r)}await putMany('docs',lim);break}
       this.quando=now();await setMeta('ultimaSync',this.quando)}
-    catch(e){console.error(e);this.erro=e.code===401?'Toque para entrar no Google':'Erro ao sincronizar: '+(e.message||e)}
+    catch(e){console.error(e);this.erro=e.code===401?'Toque para entrar no Google':e.code==='escopo'?'Faltou marcar a permissão do Google Drive. Toque e marque a caixa do Drive':'Erro ao sincronizar: '+(e.message||e)}
     finally{this.rodando=false;await this.pendentes();this.ui()}},
   ui(){const b=document.getElementById('syncB');if(!b)return;const n=this.pend,on=navigator.onLine;let t,c;
     if(this.rodando){t='☁ Sincronizando…';c='env'}
