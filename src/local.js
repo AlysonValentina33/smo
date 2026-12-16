@@ -93,7 +93,7 @@ const Sync={token:null,exp:0,tc:null,st:'',quando:0,rodando:false,t:null,erro:''
       error_callback:e=>{this.erro=e&&e.type==='popup_closed'?'Login do Google cancelado':'Toque para entrar no Google';this.ui();res(false)}});
       try{this.tc.requestAccessToken({prompt:interativo?(driveOk?'':'consent'):'none'})}catch(e){res(false)}})},
   async perfil(){try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+this.token}});if(!r.ok)return;const p=await r.json();await setMeta('eu',{id:p.email,name:p.name||p.email});const m=(await meta('nomes'))||{};m[p.email]=p.name||p.email;await setMeta('nomes',m)}catch(e){}},
-  async api(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+this.token}});if(r.status===401){this.token=null;throw Object.assign(new Error('auth'),{code:401})}if(r.status===403){const tx=await r.text();if(/insufficient|scope/i.test(tx)){this.token=null;this.consent=true;setMeta('token',null).catch(()=>{});setMeta('driveok',0).catch(()=>{});throw Object.assign(new Error('escopo'),{code:'escopo'})}throw new Error('Drive 403 '+tx.slice(0,200))}if(!r.ok)throw new Error('Drive '+r.status+' '+(await r.text()).slice(0,200));return r},
+  async api(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+this.token}});if(r.status===401){this.token=null;setMeta('token',null).catch(()=>{});throw Object.assign(new Error('auth'),{code:401})}if(r.status===403){const tx=await r.text();if(/insufficient|scope/i.test(tx)){this.token=null;this.consent=true;setMeta('token',null).catch(()=>{});setMeta('driveok',0).catch(()=>{});throw Object.assign(new Error('escopo'),{code:'escopo'})}throw new Error('Drive 403 '+tx.slice(0,200))}if(!r.ok)throw new Error('Drive '+r.status+' '+(await r.text()).slice(0,200));return r},
   async achar(nome,mime,pai){const q=["name='"+nome.replace(/'/g,"\\'")+"'","trashed=false"];if(mime)q.push("mimeType='"+mime+"'");if(pai)q.push("'"+pai+"' in parents");
     const r=await(await this.api('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id,name,modifiedTime,headRevisionId)&q='+encodeURIComponent(q.join(' and ')))).json();return(r.files||[])[0]||null},
   async pasta(nome,pai){const F='application/vnd.google-apps.folder';let f=await this.achar(nome,F,pai);if(f)return f.id;
@@ -102,7 +102,7 @@ const Sync={token:null,exp:0,tc:null,st:'',quando:0,rodando:false,t:null,erro:''
     const url=fid?'https://www.googleapis.com/upload/drive/v3/files/'+fid+'?uploadType=multipart&fields=id,modifiedTime':'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';
     return(await this.api(url,{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json()},
   async rodar(interativo){if(this.rodando)return;await this.pendentes();if(!navigator.onLine){this.ui();return}
-    if(!this.ok()){const t=await meta('token');if(t&&now()<t.exp-60000){this.token=t.t;this.exp=t.exp}}
+    if(!this.ok()){const t=await meta('token');if(t&&t.t&&now()<t.exp-60000){try{const r=await fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(t.t));const j=r.ok?await r.json():null;if(j&&/drive\.file/.test(j.scope||'')){this.token=t.t;this.exp=t.exp}else{await setMeta('token',null);if(j)this.consent=true}}catch(e){this.token=t.t;this.exp=t.exp}}}
     if(!this.ok()&&!(interativo&&await this.conectar(true))){this.ui();return}
     this.rodando=true;this.erro='';this.ui();
     try{const raiz=await this.pasta(PASTA),parq=await this.pasta(PASTA_ARQ,raiz);await setMeta('pastas',{raiz,parq});
@@ -163,7 +163,7 @@ async function abrirMenu(){const m=document.getElementById('syncMenu'),eu=await 
 /* ---------- inicialização ---------- */
 window.claude={use:async n=>{await load();
   if(n==='db')return DB;if(n==='assets')return ASSETS;if(n==='user')return USER;if(n==='downloads')return DOWNLOADS;if(n==='dictation')return mkDict();return null}};
-document.addEventListener('DOMContentLoaded',()=>{montarUI();Sync.pendentes().then(()=>Sync.ui());meta('ultimaSync').then(u=>{if(u){Sync.quando=u;Sync.ui()}});setTimeout(()=>Sync.rodar(false),1500)});
+document.addEventListener('DOMContentLoaded',()=>{montarUI();Sync.pendentes().then(()=>Sync.ui());meta('ultimaSync').then(u=>{if(u){Sync.quando=u;Sync.ui()}});if(navigator.onLine)Sync.carregarGIS().catch(()=>{});setTimeout(()=>Sync.rodar(false),1500)});
 addEventListener('online',()=>{Sync.ui();Sync.rodar(false)});addEventListener('offline',()=>Sync.ui());
 setInterval(()=>{if(navigator.onLine&&!Sync.rodando)Sync.pendentes().then(n=>{if(n||now()-Sync.quando>120000)Sync.rodar(false)})},60000);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){const b=document.createElement('button');b.className='syncb env';b.style.cssText='left:auto;right:12px';b.textContent='Nova versão do SMO · toque para atualizar';b.onclick=()=>{w.postMessage('skip');location.reload()};document.body.appendChild(b)}})})}).catch(()=>{}));
