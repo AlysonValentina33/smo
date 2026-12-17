@@ -339,7 +339,8 @@ dialog h2{font-size:28px}
 @media(max-width:480px){.two{grid-template-columns:1fr}}
 </style>
 <div id="pop" role="dialog" aria-modal="false" hidden></div>
-<input type="file" id="fotoIn" accept="image/*" hidden>
+<input type="file" id="fotoIn" accept="image/*" hidden><input type="file" id="fotoCam" accept="image/*" capture="environment" hidden>
+<dialog id="dSrc"><div class="dw"><h3 id="srcT" style="margin:0 0 12px">Adicionar foto</h3><div style="display:grid;gap:10px"><button type="button" class="btn pri" id="srcCam" style="min-height:54px;font-size:17px">📷 Tirar com a câmera</button><button type="button" class="btn" id="srcGal" style="min-height:54px;font-size:17px">🖼 Escolher da galeria</button></div><div class="dact"><span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button></div></div></dialog>
 
 <dialog id="dO"><form id="fO" method="dialog">
   <h2 id="dOt">Nova obra</h2>
@@ -411,7 +412,7 @@ dialog h2{font-size:28px}
   <label class="fld">Observação do vídeo<textarea id="vObs"></textarea></label>
   <div class="dact"><button type="button" class="btn del" id="vDel">Excluir vídeo</button><span class="sp"></span><button type="button" class="btn" id="vBaixar">Baixar</button><button type="button" class="btn pri" id="vSalvar">Salvar e fechar</button></div>
 </div></dialog>
-<input type="file" id="vidIn" accept="video/*" hidden>
+<input type="file" id="vidIn" accept="video/*" hidden><input type="file" id="vidCam" accept="video/*" capture="environment" hidden>
 
 <div id="mk" hidden>
   <div class="mkh"><button type="button" class="btn" id="mkX">Cancelar</button><b id="mkTit"></b><button type="button" class="btn pri" id="mkOk">Salvar foto</button></div>
@@ -750,11 +751,11 @@ $('#list').addEventListener('click',e=>{
   const pa=e.target.closest('[data-planta]');
   if(pa){const o=curObra();if(o)openPlanta(o,pa.dataset.planta);return}
   const va=e.target.closest('[data-vid]');
-  if(va){vidAlvo=va.dataset.vid;$('#vidIn').click();return}
+  if(va){vidAlvo=va.dataset.vid;escolherFonte('vídeo','#vidCam','#vidIn');return}
   const vp=e.target.closest('[data-vamb]');
   if(vp){openVid(vp.dataset.vamb,+vp.dataset.vix);return}
   const cm=e.target.closest('[data-cam]');
-  if(cm){fotoAlvo=cm.dataset.cam;$('#fotoIn').click();return}
+  if(cm){fotoAlvo=cm.dataset.cam;escolherFonte('foto','#fotoCam','#fotoIn');return}
   const ft=e.target.closest('[data-foto]');
   if(ft){openFoto(ft.dataset.foto,+ft.dataset.ix);return}
   const b=e.target.closest('[data-f]');
@@ -771,6 +772,10 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 
 /* fotos */
 async function encolher(file){try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('x')),'image/jpeg',.82))}catch(e){return file}}
+function escolherFonte(tipo,cam,gal){const d=$('#dSrc');$('#srcT').textContent='Adicionar '+tipo;$('#srcCam').textContent=tipo==='foto'?'📷 Tirar com a câmera':'🎥 Gravar com a câmera';$('#srcGal').textContent='🖼 Escolher da galeria';
+  $('#srcCam').onclick=()=>{d.close();$(cam).click()};$('#srcGal').onclick=()=>{d.close();$(gal).click()};d.showModal()}
+$('#fotoCam').onchange=()=>{const c=$('#fotoCam'),f=c.files[0];c.value='';if(!f)return;const dt=new DataTransfer();dt.items.add(f);$('#fotoIn').files=dt.files;$('#fotoIn').onchange()};
+$('#vidCam').onchange=()=>{const c=$('#vidCam'),f=c.files[0];c.value='';if(!f)return;const dt=new DataTransfer();dt.items.add(f);$('#vidIn').files=dt.files;$('#vidIn').onchange()};
 $('#fotoIn').onchange=()=>{
   const fin=$('#fotoIn'),file=fin.files[0],id=fotoAlvo;fin.value='';fotoAlvo=null;if(!file||!id||!assets)return;
   const it=itens.find(x=>x.id===id);
