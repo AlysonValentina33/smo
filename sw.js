@@ -1,5 +1,5 @@
 /* SMO app — service worker: guarda o app no aparelho para abrir sem internet e entrega fotos/vídeos guardados localmente */
-const VERSAO='20261217112833';
+const VERSAO='20261217113928';
 const CACHE='smo-'+VERSAO;
 const ARQS=['./','index.html','local.js','manifest.webmanifest','logo.png','icon-192.png','icon-512.png'];
 const EXTRA=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];

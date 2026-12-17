@@ -779,13 +779,16 @@ $('#vidCam').onchange=()=>{const c=$('#vidCam'),f=c.files[0];c.value='';if(!f)re
 $('#fotoIn').onchange=()=>{
   const fin=$('#fotoIn'),file=fin.files[0],id=fotoAlvo;fin.value='';fotoAlvo=null;if(!file||!id||!assets)return;
   const it=itens.find(x=>x.id===id);
-  mkOpen(file,{titulo:'Nova foto · '+(it?it.ambiente+' · '+curto(it.descricao):''),obs:'',onSave:async(blob,obs,orig)=>{
-    subindo.add(id);render();
-    try{const r=await assets.upload(blob,{type:'image/jpeg'});let oid=null;if(orig){const r2=await assets.upload(orig,{type:'image/jpeg'});oid=r2.id}
-      const cur=itens.find(x=>x.id===id);await upd(id,{fotos:[...((cur&&cur.fotos)||[]),{id:r.id,orig:oid,obs:obs||'',em:today(),por:me||''}]})}
+  subindo.add(id);render();
+  (async()=>{try{const blob=await prepFoto(file);const r=await assets.upload(blob,{type:'image/jpeg'});
+      const cur=itens.find(x=>x.id===id);await upd(id,{fotos:[...((cur&&cur.fotos)||[]),{id:r.id,orig:null,obs:'',em:today(),por:me||''}]});
+      note('Foto guardada'+(it?' em '+it.ambiente+' · '+curto(it.descricao):'')+'. Toque na foto para escrever observações ou desenhar.')}
     catch(e){note(e&&e.code==='unsupported_type'?'Formato de foto não aceito. Tire a foto em JPG.':e&&e.code==='quota_or_state'?'O espaço para fotos deste sistema acabou.':'Não foi possível salvar a foto. Tente de novo.')}
-    finally{subindo.delete(id);render()}}});
+    finally{subindo.delete(id);render()}})();
 };
+async function prepFoto(file){let im;try{im=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){im=await new Promise((res,rej)=>{const x=new Image();x.onload=()=>res(x);x.onerror=rej;x.src=URL.createObjectURL(file)})}
+  const w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height,k=Math.min(1,1600/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*k);c.height=Math.round(h0*k);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('jpg')),'image/jpeg',.85))}
 function openFoto(id,ix){const i=itens.find(x=>x.id===id);if(!i||!i.fotos||!i.fotos[ix])return;const f=i.fotos[ix];fotoVer={id,ix,f};
   $('#fImg').src=bURL(f.id);$('#fInfo').textContent=i.ambiente+' · '+curto(i.descricao)+(f.em?' · foto de '+br(f.em):'')+(f.orig?' · com desenho':'');
   $('#fObs').value=f.obs||'';$('#fObs').disabled=ro;$('#fDesenhar').hidden=ro||!assets;$('#fSalvar').textContent=ro?'Fechar':'Salvar e fechar';
