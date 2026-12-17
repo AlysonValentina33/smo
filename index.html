@@ -1148,20 +1148,26 @@ function plTabs(){document.querySelectorAll('#plTab [data-tab]').forEach(b=>b.se
 /* desenho à mão */
 function rdp(P,eps){if(P.length<3)return P.slice();const a=P[0],b=P[P.length-1];let dm=0,ix=0;for(let i=1;i<P.length-1;i++){const d=dSeg(P[i],a,b);if(d>dm){dm=d;ix=i}}if(dm>eps){const l=rdp(P.slice(0,ix+1),eps),r=rdp(P.slice(ix),eps);return l.slice(0,-1).concat(r)}return[a,b]}
 function dSeg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function baseAng(p){const W=walls();if(!W.length)return 0;let w=p?W.find(x=>near(x.a,p,.01)||near(x.b,p,.01)):null;if(!w&&p){const nw=nearW(p,.05);if(nw)w=nw.w}if(!w)w=W[0];const a=Math.atan2(w.u[1],w.u[0]),q=Math.PI/2;return a-Math.round(a/q)*q}
+function sqDir(dx,dy,b){const q=Math.PI/2,an=b+Math.round((Math.atan2(dy,dx)-b)/q)*q;return{an,u:[Math.round(Math.cos(an)*1e6)/1e6,Math.round(Math.sin(an)*1e6)/1e6]}}
 function fromStroke(st){if(st.length<4)return;const Q=rdp(st,Math.max(.1,16/PL.vw.s));let sg=[];
-  for(let i=0;i<Q.length-1;i++){const dx=Q[i+1][0]-Q[i][0],dy=Q[i+1][1]-Q[i][1];if(Math.hypot(dx,dy)<.08)continue;let an=Math.atan2(dy,dx);const q=Math.PI/2,s9=Math.round(an/q)*q;an=Math.abs(an-s9)<.4?s9:Math.round(an/(Math.PI/4))*(Math.PI/4);
-    const u=[Math.round(Math.cos(an)*1e6)/1e6,Math.round(Math.sin(an)*1e6)/1e6],len=dx*u[0]+dy*u[1],l=sg[sg.length-1];if(l&&Math.abs(l.an-an)<1e-6)l.len+=len;else sg.push({an,u,len})}
+  const s0=snapPt(st[0],40),O=s0?s0.p:[R3(s5(st[0][0])),R3(s5(st[0][1]))],B=baseAng(s0?O:null);
+  for(let i=0;i<Q.length-1;i++){const dx=Q[i+1][0]-Q[i][0],dy=Q[i+1][1]-Q[i][1];if(Math.hypot(dx,dy)<.08)continue;const{an,u}=sqDir(dx,dy,B);
+    const len=dx*u[0]+dy*u[1],l=sg[sg.length-1];if(l&&Math.abs(l.an-an)<1e-6)l.len+=len;else sg.push({an,u,len})}
+  sg=sg.filter(x=>x.len>.2);for(let i=1;i<sg.length;i++)if(Math.abs(Math.abs(sg[i].an-sg[i-1].an)-Math.PI)<1e-6){sg[i-1].len-=sg[i].len;sg.splice(i,1);i--}
   sg=sg.filter(x=>x.len>.2);if(!sg.length){plRender();return}
-  const s0=snapPt(st[0]),O=s0?s0.p:[R3(s5(st[0][0])),R3(s5(st[0][1]))],v=[O];
-  for(const x of sg){const p=v[v.length-1],L=Math.round(x.len/.05)*.05;v.push([R3(p[0]+x.u[0]*L),R3(p[1]+x.u[1]*L)])}
+  const v=[O];for(const x of sg){const p=v[v.length-1],L=Math.round(x.len/.05)*.05;v.push([R3(p[0]+x.u[0]*L),R3(p[1]+x.u[1]*L)])}
   const per=sg.reduce((a,x)=>a+x.len,0),e=v[v.length-1],fresh=!PL.d.ch.length;
+  const fix=(T)=>{if(v.length<3){v[v.length-1]=T.slice();return}const u=sg[sg.length-1].u,a=v[v.length-2],d=(T[0]-a[0])*u[0]+(T[1]-a[1])*u[1],nx=[-u[1],u[0]],o=(T[0]-a[0])*nx[0]+(T[1]-a[1])*nx[1];v[v.length-2]=[R3(a[0]+nx[0]*o),R3(a[1]+nx[1]*o)];v[v.length-1]=T.slice()};
   plPush();
-  if(!s0&&v.length>=4&&dst(e,O)<Math.max(.6,per*.18)){v.pop();const l=v[v.length-1];if(Math.abs(l[0]-O[0])<Math.abs(l[1]-O[1])*.3)l[0]=O[0];else if(Math.abs(l[1]-O[1])<Math.abs(l[0]-O[0])*.3)l[1]=O[1];
+  if(!s0&&v.length>=4&&dst(e,O)<Math.max(.6,per*.18)){if(v.length>=3)fix(O);v.pop();
     PL.d.ch.push({p:v,f:true});if(fresh){PL.mode='sel';plFit()}PL.sel=null;plDirty();plAll();return}
-  const eS=snapPt(e,30);if(eS)v[v.length-1]=eS.p;
+  const eS=snapPt(e,40);if(eS)fix(eS.p);
+  const S0=s0?findV(O):null,lastMed=S0&&PL.d.wm[S0[0]+':'+(S0[1]-1)],firstMed=S0&&PL.d.wm[S0[0]+':0'];
   topo(()=>{if(s0)ensureV(O);if(eS)ensureV(eS.p);const S=s0?findV(O):null,c=S?PL.d.ch[S[0]]:null;
-    if(c&&!c.f&&S[1]===c.p.length-1){c.p.push(...v.slice(1).map(p=>p.slice()));if(c.p.length>3&&near(c.p[c.p.length-1],c.p[0])){c.p.pop();c.f=true}}
-    else if(c&&!c.f&&S[1]===0){c.p.unshift(...v.slice(1).reverse().map(p=>p.slice()));if(c.p.length>3&&near(c.p[0],c.p[c.p.length-1])){c.p.shift();c.f=true}}
+    const col=(a,b,d)=>{const x1=b[0]-a[0],y1=b[1]-a[1],x2=d[0]-b[0],y2=d[1]-b[1];return Math.abs(x1*y2-y1*x2)<1e-4&&x1*x2+y1*y2>0};
+    if(c&&!c.f&&S[1]===c.p.length-1){const k=S[1];c.p.push(...v.slice(1).map(p=>p.slice()));if(k>0&&!lastMed&&col(c.p[k-1],c.p[k],c.p[k+1]))c.p.splice(k,1);if(c.p.length>3&&near(c.p[c.p.length-1],c.p[0])){c.p.pop();c.f=true}}
+    else if(c&&!c.f&&S[1]===0){const n0=v.length-1;c.p.unshift(...v.slice(1).reverse().map(p=>p.slice()));if(c.p.length>n0+1&&!firstMed&&col(c.p[n0-1],c.p[n0],c.p[n0+1]))c.p.splice(n0,1);if(c.p.length>3&&near(c.p[0],c.p[c.p.length-1])){c.p.shift();c.f=true}}
     else PL.d.ch.push({p:v.map(p=>p.slice()),f:false})});
   if(fresh)plFit();PL.sel=null;plDirty();plAll()}
 function addPonto(w){const sn=snapPt(w),p=sn?sn.p:[R3(s5(w[0])),R3(s5(w[1]))];
@@ -1171,7 +1177,7 @@ function addPonto(w){const sn=snapPt(w),p=sn?sn.p:[R3(s5(w[0])),R3(s5(w[1]))];
   const c=PL.d.ch[PL.act];if(!c){PL.act=null;plAll();return}const q=c.p[c.p.length-1];
   if(c.p.length>=3&&near(p,c.p[0])){plPush();c.f=true;PL.act=null;topo(()=>{});plDirty();plAll();return}
   if(dst(p,q)<.05){PL.act=null;topo(()=>{});plAll();return}
-  if(!sn){const dx=p[0]-q[0],dy=p[1]-q[1];if(Math.abs(dy)<Math.abs(dx)*.22)p[1]=q[1];else if(Math.abs(dx)<Math.abs(dy)*.22)p[0]=q[0]}
+  if(!sn){const dx=p[0]-q[0],dy=p[1]-q[1],{u}=sqDir(dx,dy,baseAng(q)),L=Math.max(.05,Math.round((dx*u[0]+dy*u[1])/.05)*.05);p[0]=R3(q[0]+u[0]*L);p[1]=R3(q[1]+u[1]*L)}
   plPush();topo(()=>{if(sn&&!sn.v)ensureV(p);c.p.push(p.slice())});plDirty();plAll()}
 function setWall(w,L){if(!(L>0)||!w.L)return;const c=PL.d.ch[w.ci],n=c.p.length,i=w.i,j=(i+1)%n,dl=L-w.L,before=lens(),M=wmap();
   const W=k=>M[w.ci+':'+k],conf=k=>!!PL.d.wm[w.ci+':'+k],par=k=>{const x=W(k);return x&&Math.abs(x.u[0]*w.u[0]+x.u[1]*w.u[1])>.2};
@@ -1258,7 +1264,7 @@ function addVi(k){const M=wmap(),w=k?M[k]:curWall();if(!w)return plNote('Toque n
   const S=PL.sel,so=selObj();PL.vid=v.id;PL.tab='vista';PL.emode='sel';PL.ptPick=false;PL.sel=S&&so&&so.w===w.key?S:null;plTabs()}
 
 /* desenho da planta */
-const HINT={desenho:'Desenhe com o dedo: as linhas ficam retas sozinhas. Para continuar um desenho, comece num canto ou numa parede que já existe.',pontos:'Toque nos cantos, um por um. Toque no primeiro ponto para fechar ou no último para terminar a linha.',sel:'Toque numa parede, canto ou item para editar. Portas, janelas e pontos podem ser arrastados para outra parede.'};
+const HINT={desenho:'Desenhe com o dedo: as linhas ficam retas e no esquadro sozinhas. Para continuar um desenho, comece num canto ou numa parede que já existe — ele emenda sozinho.',pontos:'Toque nos cantos, um por um. Toque no primeiro ponto para fechar ou no último para terminar a linha.',sel:'Toque numa parede, canto ou item para editar. Portas, janelas e pontos podem ser arrastados para outra parede.'};
 const pathD=P=>P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')+'Z';
 const DEFS='<defs><pattern id="hch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#F1EEE8"/><line x1="0" y1="0" x2="0" y2="7" stroke="#9a968d" stroke-width="1.3"/></pattern></defs>';
 function dimS(A,B,t,sg=1){const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1,px=-dy/L*5*sg,py=dx/L*5*sg,m=[(A[0]+B[0])/2,(A[1]+B[1])/2],tk=(P)=>'<line x1="'+(P[0]-px)+'" y1="'+(P[1]-py)+'" x2="'+(P[0]+px)+'" y2="'+(P[1]+py)+'"/>';
