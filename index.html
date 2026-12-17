@@ -287,6 +287,7 @@ dialog h2{font-size:28px}
 #expApp[hidden]{display:none}
 .offb{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:90;padding:10px 16px;border-radius:22px;font:700 14px Inter,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);max-width:calc(100% - 24px);text-align:center}
 .offb[hidden]{display:none}.offb.off{background:#3A2A17;color:#FDF0E1}.offb.env{background:#E3F2FD;color:#0D47A1}.offb.ok{background:#E8F5E9;color:#1B5E20}
+.gadd{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}.gvz{padding:14px 16px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mut,#888);font-size:14px;margin-top:8px}
 .med2{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .med2 svg{width:16px;height:16px}.med2.has{border-color:var(--or);color:var(--orD)}
 .vids{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 0 2px}
@@ -349,6 +350,12 @@ dialog h2{font-size:28px}
   <div class="dact"><button type="button" class="btn del" id="oDel">Excluir obra</button><span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Salvar</button></div>
 </form></dialog>
 
+<dialog id="dAm"><form id="fAm" method="dialog">
+  <h2 id="dAmt">Novo ambiente</h2>
+  <div class="two"><label class="fld">Nome do ambiente *<input name="nome" required placeholder="Ex.: Cozinha, Suíte master, Recepção"></label><label class="fld">Código<input name="cod" placeholder="Opcional"></label></div>
+  <p class="hint" id="amH">Depois de criar, use “+ Item” dentro do ambiente para cadastrar as peças.</p>
+  <div class="dact"><button type="button" class="btn del" id="amDel">Excluir ambiente</button><span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Salvar</button></div>
+</form></dialog>
 <dialog id="dI"><form id="fI" method="dialog">
   <h2 id="dIt">Item</h2>
   <div class="two"><label class="fld">Ambiente *<input name="ambiente" list="lA" required></label><label class="fld">Qtd<input name="qtd" type="number" min="1" step="1" value="1"></label></div>
@@ -570,7 +577,7 @@ function renderHome(os){
 const pessoas=o=>Array.isArray(o.pessoas)?o.pessoas:(o.respNome?[{nome:o.respNome,funcao:'Responsável da obra',whats:o.respWhats||'',email:''}]:[]);
 function renderObra(o,mem){
   $('#main').innerHTML='';
-  const all=itensDe(o.id),ambs=uniq(all.map(i=>i.ambiente)),px=all.filter(i=>i.pux!=null),ld=all.filter(i=>i.led&&i.led!=='nao');
+  ensureAmbs(o.id);const all=itensDe(o.id),ambs=ambsDe(o),px=all.filter(i=>i.pux!=null),ld=all.filter(i=>i.led&&i.led!=='nao');
   const nf=faltas(o).length;
   const meta=[o.orcamento&&'Orçamento '+o.orcamento,o.pedido&&'Pedido '+o.pedido,o.cliente,pessoas(o).length&&pessoas(o).length+' pessoa'+(pessoas(o).length===1?'':'s')+' na obra',all.length+' itens',ambs.length+' ambientes',all.filter(i=>i.aprov).length+'/'+all.length+' com visto do responsável',all.filter(P.rsp).length&&all.filter(P.rsp).length+' pendente(s) com o responsável',all.filter(P.alt).length&&all.filter(P.alt).length+' alterado(s) pelo responsável'].filter(Boolean).map(esc).join(' · ');
   const nm=ambs.filter(a=>medOk(o,a)).length;
@@ -579,11 +586,11 @@ function renderObra(o,mem){
     ['Puxador',px.filter(i=>i.pux).length,px.length,'definidos',px.filter(P.pux).length+' a definir · '+all.filter(P.pusi).length+' a usinar'],
     ['LED',all.filter(i=>i.led!=='def'&&!pf(i,'led')).length,all.length,'definidos',all.filter(P.fonte).length+' fonte a definir · '+all.filter(P.usi).length+' a usinar']];
   $('#hero').innerHTML='<div class="hh"><div><h1>'+esc(o.nome)+'</h1><p class="meta">'+meta+'</p>'+(o.obs?'<p class="meta">'+esc(o.obs)+'</p>':'')+'</div><div class="acts">'+
-    '<button class="btn" id="hDit"'+(ro?' disabled':'')+'>'+IC.mic+'Ditar</button><button class="btn" id="hResp">Pessoas</button><button class="btn" id="edO"'+(ro?' disabled':'')+'>Editar obra</button><button class="btn" id="addI"'+(ro?' disabled':'')+'>+ Item</button>'+
+    '<button class="btn" id="hDit"'+(ro?' disabled':'')+'>'+IC.mic+'Ditar</button><button class="btn" id="hResp">Pessoas</button><button class="btn" id="edO"'+(ro?' disabled':'')+'>Editar obra</button><button class="btn" id="addA"'+(ro?' disabled':'')+'>+ Ambiente</button><button class="btn" id="addI"'+(ro?' disabled':'')+'>+ Item</button>'+
     '<a class="btn '+(nf?'lock':'pri')+'" href="#rel-'+esc(o.id)+'">'+(nf?'Relatório · faltam '+nf:'Gerar relatório')+'</a></div></div><div class="meters">'+
     M.map(([n,d,t,wd,s])=>{const p=pct(d,t);return '<div class="mtr"><div class="lb"><span class="nm">'+n+'</span><span class="pc">'+p+'%</span></div><div class="ct">'+d+' de '+t+' '+wd+'</div><div class="bar"><b style="width:'+p+'%"></b></div><div class="st">'+s+'</div></div>'}).join('')+'</div>'+
     '<nav class="otab"><a href="#'+esc(o.id)+'"'+(mem?'':' aria-current="page"')+'>Itens</a><a href="#mem-'+esc(o.id)+'"'+(mem?' aria-current="page"':'')+'>Memórias</a></nav>';
-  $('#edO').onclick=()=>openO(o);$('#addI').onclick=()=>openI(null,o);$('#hDit').onclick=()=>openDit(o);$('#hResp').onclick=()=>openResp(o);
+  $('#edO').onclick=()=>openO(o);$('#addI').onclick=()=>openI(null,o);$('#addA').onclick=()=>openAmb(o,null);$('#hDit').onclick=()=>openDit(o);$('#hResp').onclick=()=>openResp(o);
   if(mem){ensureHist(o.id);renderMem(o);return}
   const mats=uniq(all.map(i=>matDef(i)?i.material:'A definir')).sort();
   opts($('#fA'),ambs,'Todos');opts($('#fM'),mats,'Todos');
@@ -594,12 +601,13 @@ function renderObra(o,mem){
   const vis=filtrar(all);
   $('#cnt').textContent=(vis.length===all.length?all.length+' itens':vis.length+' de '+all.length+' itens')+' · toque em medição, material, puxador ou LED para preencher';
   const groups=[];for(const i of vis){let g=groups.find(x=>x.a===i.ambiente);if(!g)groups.push(g={a:i.ambiente,c:i.codAmb,l:[]});g.l.push(i)}
+  const semFiltro=vis.length===all.length&&!$('#fA').value;if(semFiltro)ambs.forEach(a=>{if(!groups.some(g=>g.a===a)){const d=ambDoc(o,a);groups.push({a,c:d&&d.codAmb||'',l:[]})}});
   $('#list').className='list pad';
   $('#list').innerHTML=groups.length?groups.map(g=>{const ga=all.filter(i=>i.ambiente===g.a),n=ga.filter(pend).length,mo=medOk(o,g.a),me=mo&&o.medicao[slug(g.a)].em;
-    return '<section class="grp"><div class="gh"><h2>'+esc(g.a)+'<small>'+(g.c?'cód. '+esc(g.c)+' · ':'')+ga.length+' ite'+(ga.length===1?'m':'ns')+'</small></h2><div class="gr"><span class="gp'+(n?'':' ok')+'">'+(n?n+' com pendência':'Itens completos')+'</span>'+
-    '<button class="med" data-k="'+esc('med:'+g.a)+'" data-med="'+esc(g.a)+'" aria-pressed="'+mo+'"'+(ro?' disabled':'')+'>'+(mo?IC.ok+'Medido'+(me?' em '+br(me):''):IC.rule+'Medição pendente')+'</button>'+ambBtns(o,g.a)+'</div></div>'+ambVids(o,g.a)+
-    '<div class="sh"><span></span><span>Descrição</span><span>Material</span><span>Puxador</span><span>LED</span><span>Executivo · visto</span><span></span></div>'+g.l.map(i=>row(i,false)).join('')+'</section>'}).join('')
-    :'<div class="empty">'+(all.length?'Nenhum item com esses filtros.':'Esta obra ainda não tem itens. Use “+ Item” ou mande a OS no chat.')+'</div>';
+    return '<section class="grp"><div class="gh"><h2>'+esc(g.a)+'<small>'+(g.c?'cód. '+esc(g.c)+' · ':'')+ga.length+' ite'+(ga.length===1?'m':'ns')+'</small></h2><div class="gr"><span class="gp'+(n?'':' ok')+'">'+(n?n+' com pendência':ga.length?'Itens completos':'Sem itens')+'</span>'+
+    '<button class="med" data-k="'+esc('med:'+g.a)+'" data-med="'+esc(g.a)+'" aria-pressed="'+mo+'"'+(ro?' disabled':'')+'>'+(mo?IC.ok+'Medido'+(me?' em '+br(me):''):IC.rule+'Medição pendente')+'</button>'+ambBtns(o,g.a)+'</div></div>'+ambVids(o,g.a)+(ro?'':'<div class="gadd"><button class="med2" data-addi="'+esc(g.a)+'">+ Item neste ambiente</button><button class="med2" data-edamb="'+esc(g.a)+'">Renomear ambiente</button></div>')+
+    (g.l.length?'<div class="sh"><span></span><span>Descrição</span><span>Material</span><span>Puxador</span><span>LED</span><span>Executivo · visto</span><span></span></div>'+g.l.map(i=>row(i,false)).join(''):'<div class="gvz">Nenhum item neste ambiente ainda. Toque em “+ Item neste ambiente”.</div>')+'</section>'}).join('')
+    :'<div class="empty">'+(all.length?'Nenhum item com esses filtros.':'Esta obra ainda não tem itens. Crie um ambiente com “+ Ambiente” e depois os itens dentro dele, ou mande a OS no chat.')+'</div>';
 }
 let histU=null,histO=null,histL=[],histOk=false;
 function ensureHist(oid){if(histO===oid||!db)return;if(histU)histU();histO=oid;histL=[];histOk=false;
@@ -737,6 +745,8 @@ $('#list').addEventListener('click',e=>{
   if(md){const o=curObra();if(!o||ro)return;const v=!medOk(o,md.dataset.med);updO(o.id,{medicao:{[slug(md.dataset.med)]:{ok:v,em:v?today():null,por:me||''}}});hist(o.id,md.dataset.med,'','Medição do ambiente',v?'Pendente':'Medido',v?'Medido':'Pendente');return}
   const ci=e.target.closest('[data-cie]');
   if(ci){upd(ci.dataset.cie,{alt:null});return}
+  const ai=e.target.closest('[data-addi]');if(ai){const o=curObra();if(o&&!ro)openI(null,o,ai.dataset.addi);return}
+  const ea=e.target.closest('[data-edamb]');if(ea){const o=curObra();if(o&&!ro)openAmb(o,ea.dataset.edamb);return}
   const pa=e.target.closest('[data-planta]');
   if(pa){const o=curObra();if(o)openPlanta(o,pa.dataset.planta);return}
   const va=e.target.closest('[data-vid]');
@@ -895,11 +905,11 @@ function auto(desc){
   return {pux,led};
 }
 const IF=['ambiente','qtd','descricao','medida','material','corLaca','codLaca','obs'];
-function openI(i,o){
+function openI(i,o,amb){
   if(!o)return;editI={i:i||null,o};const f=$('#fI');f.reset();$('#dIt').textContent=i?'Editar item':'Novo item — '+o.nome;
   for(const s of [f.elements.puxSt,f.elements.led]){const has=[...s.options].some(x=>x.value==='auto');if(!i&&!has)s.insertAdjacentHTML('afterbegin','<option value="auto">Identificar pela descrição</option>');if(i&&has)s.querySelector('[value=auto]').remove()}
   if(i){IF.forEach(k=>f.elements[k].value=i[k]??'');if(!matDef(i))f.elements.material.value='';f.elements.puxSt.value=i.pux==null?'na':i.pux===''?'def':'ok';f.elements.pux.value=i.pux||'';f.elements.led.value=i.led||'';f.elements.ledTipo.value=i.ledTipo||'slim';f.elements.ledDesc.value=i.ledDesc||'';f.elements.ledFonte.value=i.ledFonte||''}
-  else{const a=$('#fA').value;if(a)f.elements.ambiente.value=a;f.elements.puxSt.value='auto';f.elements.led.value='auto'}
+  else{const a=amb||$('#fA').value;if(a)f.elements.ambiente.value=a;f.elements.puxSt.value='auto';f.elements.led.value='auto'}
   $('#iDel').hidden=!i;
   if(i)arm($('#iDel'),'Excluir item',()=>{$('#dI').close();write('itens/'+i.id,()=>db.doc('itens/'+i.id).delete())});
   $('#dI').showModal();
@@ -913,13 +923,37 @@ $('#fI').onsubmit=e=>{
   d.led=lv==='auto'?a.led:(lv||null);
   d.ledTipo=(d.led==='sim'||d.led==='usinado')?f.elements.ledTipo.value:null;d.ledDesc=d.ledTipo==='especial'?f.elements.ledDesc.value.trim():null;d.ledFonte=d.ledTipo?f.elements.ledFonte.value.trim():null;
   $('#dI').close();
-  const {i,o}=editI,all=itensDe(o.id),same=all.find(x=>x.ambiente===d.ambiente&&x.codAmb);
+  const {i,o}=editI,all=itensDe(o.id),ad=ambDoc(o,d.ambiente),same=all.find(x=>x.ambiente===d.ambiente&&x.codAmb)||(ad&&ad.codAmb?{codAmb:ad.codAmb}:null);
   if(i){if(d.ambiente!==i.ambiente)d.codAmb=same?same.codAmb:'';upd(i.id,d);return}
   const ord=all.reduce((m,x)=>Math.max(m,x.ordem||0),0)+1;
   let id=o.id+'-'+String(ord).padStart(2,'0');while(itens.some(x=>x.id===id))id+='b';
   Object.assign(d,{obraId:o.id,ordem:ord,codAmb:same?same.codAmb:'',exec:false,fotos:[]});
   write('itens/'+id,()=>db.doc('itens/'+id).set(d));
 };
+
+/* ===== Ambientes: criar, renomear, excluir ===== */
+let editAm=null;
+function openAmb(o,a){editAm={o,a};const f=$('#fAm');f.reset();$('#dAmt').textContent=a?'Renomear ambiente':'Novo ambiente — '+o.nome;
+  const n=a?itensDe(o.id).filter(i=>i.ambiente===a).length:0;
+  if(a){f.elements.nome.value=a;const d=ambDoc(o,a),it=itensDe(o.id).find(i=>i.ambiente===a&&i.codAmb);f.elements.cod.value=(d&&d.codAmb)||(it&&it.codAmb)||''}
+  $('#amH').textContent=a?(n?'O novo nome vale para os '+n+' ite'+(n===1?'m':'ns')+' deste ambiente, a planta, os vídeos e a medição.':'Ambiente ainda sem itens.'):'Depois de criar, use “+ Item neste ambiente” para cadastrar as peças.';
+  $('#amDel').hidden=!a;
+  if(a)$('#amDel').onclick=async()=>{if(n){note('Este ambiente tem '+n+' ite'+(n===1?'m':'ns')+'. Para excluir, mova ou exclua os itens antes.');return}
+    if(!await confirmar('Excluir ambiente?','O ambiente “'+a+'” será excluído, com a planta e os vídeos dele. Essa ação não pode ser desfeita.','Excluir ambiente'))return;
+    $('#dAm').close();const id=ambId(o.id,a);await write('ambs/'+id,()=>db.doc('ambs/'+id).delete());hist(o.id,a,'','Ambiente',a,'excluído');render()};
+  $('#dAm').showModal();setTimeout(()=>f.elements.nome.focus(),50)}
+$('#fAm').onsubmit=async e=>{e.preventDefault();if(ro||!db||!editAm)return;const f=e.target,nome=f.elements.nome.value.trim().replace(/\s+/g,' '),cod=f.elements.cod.value.trim(),{o,a}=editAm;if(!nome)return;
+  const ex=ambsDe(o).find(x=>x!==a&&slug(x)===slug(nome));if(ex){note('Já existe o ambiente “'+ex+'” nesta obra.');return}
+  $('#dAm').close();
+  if(!a){await write('ambs/'+ambId(o.id,nome),()=>db.doc('ambs/'+ambId(o.id,nome)).set({obraId:o.id,ambiente:nome,codAmb:cod,criadoEm:new Date().toISOString(),por:me||''}));hist(o.id,nome,'','Ambiente','','criado');render();return}
+  const its=itensDe(o.id).filter(i=>i.ambiente===a);
+  if(nome===a){for(const i of its)if((i.codAmb||'')!==cod)await upd(i.id,{codAmb:cod},'Código do ambiente');await ambSet(o,a,{codAmb:cod});render();return}
+  for(const i of its)await upd(i.id,{ambiente:nome,codAmb:cod},'Ambiente');
+  const oid=ambId(o.id,a),nid=ambId(o.id,nome),cur=AMB[oid];
+  if(oid!==nid){if(cur){const{id:_,...dd}=cur;await write('ambs/'+nid,()=>db.doc('ambs/'+nid).set({...dd,ambiente:nome,codAmb:cod}));await write('ambs/'+oid,()=>db.doc('ambs/'+oid).delete())}else await write('ambs/'+nid,()=>db.doc('ambs/'+nid).set({obraId:o.id,ambiente:nome,codAmb:cod,criadoEm:new Date().toISOString()}))}
+  else await ambSet(o,nome,{ambiente:nome,codAmb:cod});
+  const m={...(o.medicao||{})};if(m[slug(a)]&&slug(a)!==slug(nome)){m[slug(nome)]=m[slug(a)];delete m[slug(a)];await updO(o.id,{medicao:m})}
+  hist(o.id,nome,'','Ambiente',a,nome);render()};
 
 /* ===== Marcação de fotos ===== */
 const MK={tool:'pen',color:'#E53935',size:6,undo:[],redo:[],drawn:false,onSave:null,src:null,file:null};
@@ -961,6 +995,7 @@ function mkSnap(){const c=$('#mkOv');MK.redo=[];MK.undo.push(c.getContext('2d').
 /* ===== Ambientes: vídeos e planta ===== */
 let AMBOK=null,ambU=null,ambO=null,AMB={},vidAlvo=null,vidVer=null;const subAmb=new Set();
 const ambId=(oid,a)=>oid+'~'+slug(a);
+function ambsDe(o){const l=uniq(itensDe(o.id).map(i=>i.ambiente));if(AMBOK===o.id)Object.values(AMB).filter(d=>d.obraId===o.id&&d.ambiente&&!l.includes(d.ambiente)).sort((a,b)=>String(a.criadoEm||'').localeCompare(String(b.criadoEm||''))).forEach(d=>l.push(d.ambiente));return l}
 function ensureAmbs(oid){if(ambO===oid||!db)return;if(ambU)ambU();ambO=oid;AMB={};
   ambU=db.collection('ambs').where('obraId','==',oid).onSnapshot(s=>{AMBOK=oid;const m={};s.docs.forEach(d=>{m[d.id]={id:d.id,...d.data()}});AMB=m;if(!PL.open)render();else plSideList()},e=>{})}
 const ambDoc=(o,a)=>AMB[ambId(o.id,a)]||null;
