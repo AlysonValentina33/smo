@@ -287,6 +287,7 @@ dialog h2{font-size:28px}
 #expApp[hidden]{display:none}
 .offb{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:90;padding:10px 16px;border-radius:22px;font:700 14px Inter,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.18);max-width:calc(100% - 24px);text-align:center}
 .offb[hidden]{display:none}.offb.off{background:#3A2A17;color:#FDF0E1}.offb.env{background:#E3F2FD;color:#0D47A1}.offb.ok{background:#E8F5E9;color:#1B5E20}
+.ltg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.ltg .lt{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#0001}.ltg img{width:100%;height:100%;object-fit:cover;display:block}.ltg .lt button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:15px;border:0;background:#000a;color:#fff;font-size:16px;cursor:pointer}.ltg .vz{grid-column:1/-1;padding:22px;border:1.5px dashed var(--line);border-radius:12px;text-align:center;color:var(--mut,#888)}
 .gadd{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}.gvz{padding:14px 16px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mut,#888);font-size:14px;margin-top:8px}
 .med2{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .med2 svg{width:16px;height:16px}.med2.has{border-color:var(--or);color:var(--orD)}
@@ -339,7 +340,10 @@ dialog h2{font-size:28px}
 @media(max-width:480px){.two{grid-template-columns:1fr}}
 </style>
 <div id="pop" role="dialog" aria-modal="false" hidden></div>
-<input type="file" id="fotoIn" accept="image/*" hidden><input type="file" id="fotoCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fotoIn" accept="image/*" multiple hidden>
+<dialog id="dLote"><div class="dw"><h3 id="ltT" style="margin:0 0 4px">Fotos</h3><p class="hint" id="ltH" style="margin:0 0 12px"></p><div id="ltG" class="ltg"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><button type="button" class="btn pri" id="ltCam" style="min-height:54px;font-size:16px">📷 Tirar foto</button><button type="button" class="btn" id="ltGal" style="min-height:54px;font-size:16px">🖼 Galeria</button></div>
+<div class="dact"><button type="button" class="btn" id="ltX">Cancelar</button><span class="sp"></span><button type="button" class="btn pri" id="ltOk">Guardar</button></div></div></dialog><input type="file" id="fotoCam" accept="image/*" capture="environment" hidden>
 <dialog id="dSrc"><div class="dw"><h3 id="srcT" style="margin:0 0 12px">Adicionar foto</h3><div style="display:grid;gap:10px"><button type="button" class="btn pri" id="srcCam" style="min-height:54px;font-size:17px">📷 Tirar com a câmera</button><button type="button" class="btn" id="srcGal" style="min-height:54px;font-size:17px">🖼 Escolher da galeria</button></div><div class="dact"><span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button></div></div></dialog>
 
 <dialog id="dO"><form id="fO" method="dialog">
@@ -755,7 +759,7 @@ $('#list').addEventListener('click',e=>{
   const vp=e.target.closest('[data-vamb]');
   if(vp){openVid(vp.dataset.vamb,+vp.dataset.vix);return}
   const cm=e.target.closest('[data-cam]');
-  if(cm){fotoAlvo=cm.dataset.cam;escolherFonte('foto','#fotoCam','#fotoIn');return}
+  if(cm){abrirLote(cm.dataset.cam);return}
   const ft=e.target.closest('[data-foto]');
   if(ft){openFoto(ft.dataset.foto,+ft.dataset.ix);return}
   const b=e.target.closest('[data-f]');
@@ -774,18 +778,26 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 async function encolher(file){try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('x')),'image/jpeg',.82))}catch(e){return file}}
 function escolherFonte(tipo,cam,gal){const d=$('#dSrc');$('#srcT').textContent='Adicionar '+tipo;$('#srcCam').textContent=tipo==='foto'?'📷 Tirar com a câmera':'🎥 Gravar com a câmera';$('#srcGal').textContent='🖼 Escolher da galeria';
   $('#srcCam').onclick=()=>{d.close();$(cam).click()};$('#srcGal').onclick=()=>{d.close();$(gal).click()};d.showModal()}
-$('#fotoCam').onchange=()=>{const c=$('#fotoCam'),f=c.files[0];c.value='';if(!f)return;const dt=new DataTransfer();dt.items.add(f);$('#fotoIn').files=dt.files;$('#fotoIn').onchange()};
 $('#vidCam').onchange=()=>{const c=$('#vidCam'),f=c.files[0];c.value='';if(!f)return;const dt=new DataTransfer();dt.items.add(f);$('#vidIn').files=dt.files;$('#vidIn').onchange()};
-$('#fotoIn').onchange=()=>{
-  const fin=$('#fotoIn'),file=fin.files[0],id=fotoAlvo;fin.value='';fotoAlvo=null;if(!file||!id||!assets)return;
-  const it=itens.find(x=>x.id===id);
-  subindo.add(id);render();
-  (async()=>{try{const blob=await prepFoto(file);const r=await assets.upload(blob,{type:'image/jpeg'});
-      const cur=itens.find(x=>x.id===id);await upd(id,{fotos:[...((cur&&cur.fotos)||[]),{id:r.id,orig:null,obs:'',em:today(),por:me||''}]});
-      note('Foto guardada'+(it?' em '+it.ambiente+' · '+curto(it.descricao):'')+'. Toque na foto para escrever observações ou desenhar.')}
-    catch(e){note(e&&e.code==='unsupported_type'?'Formato de foto não aceito. Tire a foto em JPG.':e&&e.code==='quota_or_state'?'O espaço para fotos deste sistema acabou.':'Não foi possível salvar a foto. Tente de novo.')}
-    finally{subindo.delete(id);render()}})();
-};
+const LOTE={id:null,fs:[]};
+function abrirLote(id){const it=itens.find(x=>x.id===id);if(!it)return;LOTE.id=id;LOTE.fs.forEach(f=>URL.revokeObjectURL(f.u));LOTE.fs=[];
+  $('#ltT').textContent='Fotos · '+it.ambiente+' · '+curto(it.descricao);loteUI();$('#dLote').showModal()}
+function loteUI(){const n=LOTE.fs.length;$('#ltG').innerHTML=n?LOTE.fs.map((f,ix)=>'<div class="lt"><img src="'+f.u+'" alt="Foto '+(ix+1)+'"><button type="button" data-lrm="'+ix+'" aria-label="Tirar esta foto">✕</button></div>').join(''):'<div class="vz">Nenhuma foto ainda. Toque em “Tirar foto” — pode tirar quantas quiser e guardar todas juntas no final.</div>';
+  $('#ltH').textContent=n?n+' foto'+(n===1?'':'s')+' pronta'+(n===1?'':'s')+'. Continue tirando ou toque em Guardar.':'';$('#ltOk').textContent=n?'Guardar '+n+' foto'+(n===1?'':'s'):'Guardar';$('#ltOk').disabled=!n;$('#ltCam').textContent=n?'📷 Tirar outra':'📷 Tirar foto'}
+function loteAdd(files){for(const f of files)if(f&&/^image\//.test(f.type||'image/'))LOTE.fs.push({f,u:URL.createObjectURL(f)});loteUI()}
+$('#ltCam').onclick=()=>$('#fotoCam').click();$('#ltGal').onclick=()=>$('#fotoIn').click();
+$('#fotoCam').onchange=()=>{const c=$('#fotoCam'),fs=[...c.files];c.value='';loteAdd(fs)};
+$('#fotoIn').onchange=()=>{const c=$('#fotoIn'),fs=[...c.files];c.value='';loteAdd(fs)};
+$('#ltG').addEventListener('click',e=>{const b=e.target.closest('[data-lrm]');if(!b)return;const[x]=LOTE.fs.splice(+b.dataset.lrm,1);if(x)URL.revokeObjectURL(x.u);loteUI()});
+$('#ltX').onclick=async()=>{if(LOTE.fs.length&&!await confirmar('Descartar as fotos?','As '+LOTE.fs.length+' foto(s) tiradas ainda não foram guardadas.','Descartar'))return;LOTE.fs.forEach(f=>URL.revokeObjectURL(f.u));LOTE.fs=[];$('#dLote').close()};
+$('#dLote').addEventListener('cancel',e=>{if(LOTE.fs.length){e.preventDefault();$('#ltX').click()}});
+$('#ltOk').onclick=async()=>{const id=LOTE.id,fs=LOTE.fs.splice(0);$('#dLote').close();if(!fs.length||!id||!assets)return;const it=itens.find(x=>x.id===id);
+  subindo.add(id);render();const novas=[];let falhou=0;
+  for(const x of fs){try{const blob=await prepFoto(x.f);const r=await assets.upload(blob,{type:'image/jpeg'});novas.push({id:r.id,orig:null,obs:'',em:today(),por:me||''})}catch(e){falhou++}finally{URL.revokeObjectURL(x.u)}}
+  try{if(novas.length){const cur=itens.find(x=>x.id===id);await upd(id,{fotos:[...((cur&&cur.fotos)||[]),...novas]})}
+    note(novas.length?novas.length+' foto'+(novas.length===1?' guardada':'s guardadas')+(it?' em '+it.ambiente+' · '+curto(it.descricao):'')+'.'+(falhou?' '+falhou+' não deu certo — tente de novo.':' Toque numa foto para escrever observações ou desenhar.'):'Não foi possível salvar as fotos. Tente de novo.')}
+  catch(e){note(e&&e.code==='quota_or_state'?'O espaço para fotos deste sistema acabou.':'Não foi possível salvar as fotos. Tente de novo.')}
+  finally{subindo.delete(id);render()}};
 async function prepFoto(file){let im;try{im=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){im=await new Promise((res,rej)=>{const x=new Image();x.onload=()=>res(x);x.onerror=rej;x.src=URL.createObjectURL(file)})}
   const w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height,k=Math.min(1,1600/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*k);c.height=Math.round(h0*k);
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('jpg')),'image/jpeg',.85))}
