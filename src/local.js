@@ -4,7 +4,8 @@
 'use strict';
 window.SMO_LOCAL=true;
 const CLIENT_ID='982827514128-dqm6ugrh3lheb4rp7jcit3lbt8jfg7a7.apps.googleusercontent.com';
-const SCOPES='https://www.googleapis.com/auth/drive.file openid email profile';
+const SC_DRIVE='https://www.googleapis.com/auth/drive.file',SC_FB='https://www.googleapis.com/auth/forms.body',SC_FR='https://www.googleapis.com/auth/forms.responses.readonly';
+const SCOPES=[SC_DRIVE,SC_FB,SC_FR,'openid','email','profile'].join(' ');
 const PASTA='SMO - Marcenaria Roberto',ARQ_DADOS='smo-dados.json',PASTA_ARQ='arquivos';
 
 /* ---------- IndexedDB ---------- */
@@ -89,7 +90,7 @@ const Sync={token:null,exp:0,tc:null,st:'',quando:0,rodando:false,t:null,erro:''
     try{await this.carregarGIS()}catch(e){this.erro='Não consegui falar com o Google';this.ui();return false}
     const eu=await meta('eu'),driveOk=!this.consent&&!!(await meta('driveok'));
     return new Promise(res=>{this.tc=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,hint:eu&&eu.id||undefined,
-      callback:async r=>{if(r&&r.access_token&&!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file')){this.token=null;this.consent=true;try{await setMeta('token',null);await setMeta('driveok',0)}catch(e){}this.erro='Faltou marcar a permissão do Google Drive. Toque e marque a caixa do Drive';this.ui();res(false);return}if(r&&r.access_token){this.consent=false;await setMeta('driveok',1);this.token=r.access_token;this.exp=now()+(r.expires_in||3600)*1000;await setMeta('token',{t:this.token,exp:this.exp});this.erro='';this.perfil();res(true)}else{this.erro='Login do Google não concluído';this.ui();res(false)}},
+      callback:async r=>{if(r&&r.access_token&&!google.accounts.oauth2.hasGrantedAllScopes(r,SC_DRIVE,SC_FB,SC_FR)){this.token=null;this.consent=true;try{await setMeta('token',null);await setMeta('driveok',0)}catch(e){}this.erro='Faltou marcar as permissões do Google. Toque e marque todas as caixas (Drive e Formulários)';this.ui();res(false);return}if(r&&r.access_token){this.consent=false;await setMeta('driveok',1);this.token=r.access_token;this.exp=now()+(r.expires_in||3600)*1000;await setMeta('token',{t:this.token,exp:this.exp});this.erro='';this.perfil();res(true)}else{this.erro='Login do Google não concluído';this.ui();res(false)}},
       error_callback:e=>{this.erro=e&&e.type==='popup_closed'?'Login do Google cancelado':'Toque para entrar no Google';this.ui();res(false)}});
       try{this.tc.requestAccessToken({prompt:interativo?(driveOk?'':'consent'):'none'})}catch(e){res(false)}})},
   async perfil(){try{const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+this.token}});if(!r.ok)return;const p=await r.json();await setMeta('eu',{id:p.email,name:p.name||p.email});const m=(await meta('nomes'))||{};m[p.email]=p.name||p.email;await setMeta('nomes',m)}catch(e){}},
@@ -102,7 +103,7 @@ const Sync={token:null,exp:0,tc:null,st:'',quando:0,rodando:false,t:null,erro:''
     const url=fid?'https://www.googleapis.com/upload/drive/v3/files/'+fid+'?uploadType=multipart&fields=id,modifiedTime':'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';
     return(await this.api(url,{method:fid?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json()},
   async rodar(interativo){if(this.rodando)return;await this.pendentes();if(!navigator.onLine){this.ui();return}
-    if(!this.ok()){const t=await meta('token');if(t&&t.t&&now()<t.exp-60000){try{const r=await fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(t.t));const j=r.ok?await r.json():null;if(j&&/drive\.file/.test(j.scope||'')){this.token=t.t;this.exp=t.exp}else{await setMeta('token',null);if(j)this.consent=true}}catch(e){this.token=t.t;this.exp=t.exp}}}
+    if(!this.ok()){const t=await meta('token');if(t&&t.t&&now()<t.exp-60000){try{const r=await fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(t.t));const j=r.ok?await r.json():null;if(j&&/drive\.file/.test(j.scope||'')&&/forms\.body/.test(j.scope||'')&&/forms\.responses/.test(j.scope||'')){this.token=t.t;this.exp=t.exp}else{await setMeta('token',null);if(j)this.consent=true}}catch(e){this.token=t.t;this.exp=t.exp}}}
     if(!this.ok()&&!(interativo&&await this.conectar(true))){this.ui();return}
     this.rodando=true;this.erro='';this.ui();
     try{const raiz=await this.pasta(PASTA),parq=await this.pasta(PASTA_ARQ,raiz);await setMeta('pastas',{raiz,parq});
@@ -127,7 +128,7 @@ const Sync={token:null,exp:0,tc:null,st:'',quando:0,rodando:false,t:null,erro:''
         await this.subir({name:ARQ_DADOS,parents:f?undefined:[raiz],mimeType:'application/json'},new Blob([JSON.stringify(out)],{type:'application/json'}),f&&f.id);
         const lim=[];for(const m of C.values())for(const r of m.values())if(r.dirty){r.dirty=0;lim.push(r)}await putMany('docs',lim);break}
       this.quando=now();await setMeta('ultimaSync',this.quando)}
-    catch(e){console.error(e);this.erro=e.code===401?'Toque para entrar no Google':e.code==='escopo'?'Faltou marcar a permissão do Google Drive. Toque e marque a caixa do Drive':'Erro ao sincronizar: '+(e.message||e)}
+    catch(e){console.error(e);this.erro=e.code===401?'Toque para entrar no Google':e.code==='escopo'?'Faltou marcar as permissões do Google. Toque e marque todas as caixas (Drive e Formulários)':'Erro ao sincronizar: '+(e.message||e)}
     finally{this.rodando=false;await this.pendentes();this.ui()}},
   ui(){const b=document.getElementById('syncB');if(!b)return;const n=this.pend,on=navigator.onLine;let t,c;
     if(this.rodando){t='☁ Sincronizando…';c='env'}

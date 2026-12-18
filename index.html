@@ -289,6 +289,7 @@ dialog h2{font-size:28px}
 .offb[hidden]{display:none}.offb.off{background:#3A2A17;color:#FDF0E1}.offb.env{background:#E3F2FD;color:#0D47A1}.offb.ok{background:#E8F5E9;color:#1B5E20}
 .ltg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.ltg .lt{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#0001}.ltg img{width:100%;height:100%;object-fit:cover;display:block}.ltg .lt button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:15px;border:0;background:#000a;color:#fff;font-size:16px;cursor:pointer}.ltg .vz{grid-column:1/-1;padding:22px;border:1.5px dashed var(--line);border-radius:12px;text-align:center;color:var(--mut,#888)}
 .pdfbx{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px}.pdfbx>div{display:grid;gap:2px;flex:1;min-width:220px}
+.fr-r{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}.fr-r h4{margin:0 0 6px;font-size:15px}.fr-a{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}.fr-a input{width:20px;height:20px;margin-top:2px;flex:none}.fr-a .q{font-size:12px;color:var(--mut,#888)}.fr-a .v{font-weight:600}.fr-a.ok{opacity:.55}
 .gadd{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}.gvz{padding:14px 16px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mut,#888);font-size:14px;margin-top:8px}
 .med2{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .med2 svg{width:16px;height:16px}.med2.has{border-color:var(--or);color:var(--orD)}
@@ -356,6 +357,8 @@ dialog h2{font-size:28px}
   <div class="dact"><button type="button" class="btn del" id="oDel">Excluir obra</button><span class="sp"></span><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Salvar</button></div>
 </form></dialog>
 
+<dialog id="dFr"><div class="dw" style="max-width:760px"><h3 style="margin:0 0 4px">Respostas do formulário</h3><p class="hint" id="frH" style="margin:0 0 10px"></p><div id="frL"></div>
+<div class="dact"><button type="button" class="btn" data-close>Fechar</button><span class="sp"></span><button type="button" class="btn pri" id="frOk">Aplicar selecionadas</button></div></div></dialog>
 <dialog id="dAm"><form id="fAm" method="dialog">
   <h2 id="dAmt">Novo ambiente</h2>
   <div class="two"><label class="fld">Nome do ambiente *<input name="nome" required placeholder="Ex.: Cozinha, Suíte master, Recepção"></label><label class="fld">Código<input name="cod" placeholder="Opcional"></label></div>
@@ -401,6 +404,7 @@ dialog h2{font-size:28px}
   <div class="qk" id="rTipos"><button type="button" data-mt="A">A · Padrão</button><button type="button" data-mt="B">B · Urgência</button><button type="button" data-mt="C">C · Falta só o visto</button></div>
   <div class="box" id="rMsg" style="white-space:pre-wrap"></div>
   <div class="pdfbx"><div><b>PDF de pendências</b><span class="hint">Resumo para enviar ao responsável, sem precisar de conta no Claude. Ele pode responder no WhatsApp ou devolver o PDF assinado.</span></div><button type="button" class="btn" id="rPdf">📄 Gerar PDF</button></div>
+  <div class="pdfbx" id="fmBox"><div><b>Formulário Google</b><span class="hint" id="fmH">O responsável abre o link, responde as pendências e dá o visto — sem precisar de conta. As respostas voltam para o SMO.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap" id="fmAct"></div></div>
   <div class="dact"><span class="sp"></span><button type="button" class="btn" data-close>Fechar</button><a class="btn pri" id="rWa" target="_blank" rel="noopener">Enviar no WhatsApp</a></div>
   <p class="hint">O WhatsApp abre com a mensagem pronta: é só tocar em enviar. Para a pessoa abrir e salvar pelo link, convide o e-mail dela em <b>Compartilhar</b> neste sistema. Ela precisa de uma conta Claude (gratuita); se for de fora da sua organização, convide como Editor.</p>
 </div></dialog>
@@ -883,7 +887,86 @@ function respUI(o){const L=lista(o);if(pSel>=L.length)pSel=0;
   $('#pLista').querySelectorAll('[data-prm]').forEach(b=>arm(b,'Remover',async()=>{const nl=L.filter((x,ix)=>ix!==+b.dataset.prm);pTmp=nl;pSel=0;respUI(o);await updO(o.id,{pessoas:nl})}));
   document.querySelectorAll('[data-mt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mt===msgTipo));
   const pp=L[pSel],m=msgResp(o,msgTipo,pp),n=zap(pp&&pp.whats);$('#rMsg').textContent=m;
-  const a=$('#rWa');a.textContent=pp?'Enviar para '+pp.nome.trim().split(' ')[0]+' no WhatsApp':'Enviar no WhatsApp';a.href='https://wa.me/'+n+'?text='+encodeURIComponent(m);a.style.opacity=n?1:.45;a.style.pointerEvents=n?'auto':'none';a.setAttribute('aria-disabled',!n)}
+  const a=$('#rWa');a.textContent=pp?'Enviar para '+pp.nome.trim().split(' ')[0]+' no WhatsApp':'Enviar no WhatsApp';a.href='https://wa.me/'+n+'?text='+encodeURIComponent(m);a.style.opacity=n?1:.45;a.style.pointerEvents=n?'auto':'none';a.setAttribute('aria-disabled',!n);fmUI(o)}
+/* ===== Google Forms ===== */
+const FAPI='https://forms.googleapis.com/v1/forms',LEDOP=['Sem LED','Com LED – Perfil Slim','Com LED – Fita direta sem perfil'];
+const fmOn=()=>!!(window.SMO_LOCAL&&window.SMO_SYNC);
+async function gReq(url,opt={}){const S=window.SMO_SYNC;if(!S.ok()&&!(await S.conectar(false))&&!(await S.conectar(true)))throw Object.assign(new Error('login'),{code:'login'});
+  const r=await S.api(url,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}});return r.status===204?{}:r.json()}
+const fmUlt=o=>(o.forms||[]).slice(-1)[0]||null;
+function fmUI(o){const box=$('#fmBox');if(!box)return;const A=$('#fmAct'),f=fmUlt(o);
+  if(!fmOn()){$('#fmH').textContent='Disponível no app SMO instalado (tablet ou computador), que já está conectado ao Google.';A.innerHTML='';return}
+  $('#fmH').innerHTML=f?'Último formulário criado em '+esc(br(f.em))+'. '+(f.apl&&f.apl.length?f.apl.length+' resposta(s) já aplicada(s).':'Toque em “Ver respostas” para buscar o que o responsável enviou.'):'O responsável abre o link, responde as pendências e dá o visto — sem precisar de conta. As respostas voltam para o SMO.';
+  A.innerHTML=(f?'<button type="button" class="btn" id="fmWa">Enviar link no WhatsApp</button><button type="button" class="btn" id="fmCp">Copiar link</button><button type="button" class="btn pri" id="fmVer">📥 Ver respostas</button>':'')+'<button type="button" class="btn'+(f?'':' pri')+'" id="fmNovo">📝 '+(f?'Novo formulário':'Criar formulário')+'</button>';
+  $('#fmNovo').onclick=()=>fmCriar(o);
+  if(f){$('#fmCp').onclick=async()=>{try{await navigator.clipboard.writeText(f.url);$('#fmCp').textContent='Copiado ✓'}catch(e){prompt('Copie o link:',f.url)}};
+    $('#fmWa').onclick=()=>{const pp=lista(o)[pSel],n=zap(pp&&pp.whats);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(fmMsg(o,pp,f.url)),'_blank','noopener')};
+    $('#fmVer').onclick=()=>fmVer(o)}}
+function fmMsg(o,pp,url){const nm=pp&&pp.nome?pp.nome.trim().split(' ')[0]:'';return 'Olá'+(nm?', '+nm:'')+'! Aqui é da Marcenaria Roberto.\n\nPara seguirmos com a obra '+o.nome+', precisamos de algumas definições e do seu visto nos itens. Preparamos um formulário rápido — não precisa de login:\n'+url+'\n\nAs respostas chegam direto no nosso sistema. Obrigado!'}
+function fmItens(o){const all=itensDe(o.id),pl=all.filter(P.rsp),sv=all.filter(P.vis),mats=uniq(all.filter(matDef).map(i=>i.material)).slice(0,10);return{pl,sv,mats}}
+const fmNome=i=>{const d=String(i.descricao||'').trim();return(d&&d!=='.'?curto(d):'')};
+async function fmCriar(o){const b=$('#fmNovo'),t0=b.textContent;const{pl,sv,mats}=fmItens(o);
+  if(!pl.length&&!sv.length){note('Esta obra não tem pendências nem itens aguardando visto.');return}
+  if(fmUlt(o)&&!await confirmar('Criar um novo formulário?','O formulário anterior continua funcionando, mas o novo passa a ser o oficial desta obra. Use quando as pendências mudarem.','Criar novo'))return;
+  b.disabled=true;b.textContent='Criando…';
+  try{const titulo='Pendências · '+o.nome;
+    const form=await gReq(FAPI,{method:'POST',body:JSON.stringify({info:{title:titulo,documentTitle:'SMO · '+titulo+' · '+br(today())}})});
+    const req=[],meta=[];let ix=0;const add=(item,m)=>{req.push({createItem:{item,location:{index:ix++}}});meta.push(m)};
+    const rad=(op,outro)=>({question:{required:false,choiceQuestion:{type:'RADIO',options:op.map(v=>({value:v})).concat(outro?[{isOther:true}]:[])}}});
+    req.push({updateFormInfo:{info:{description:'Marcenaria Roberto — obra '+o.nome+'.\n'+(pl.length?'1) Defina as informações que faltam.\n':'')+(sv.length?(pl.length?'2':'1')+') Confira os itens e dê o seu visto.\n':'')+'Leva poucos minutos. Obrigado!'},updateMask:'description'}});
+    add({title:'Seu nome',questionItem:{question:{required:true,textQuestion:{paragraph:false}}}},{t:'nome'});
+    const grp=l=>{const g=[];for(const i of l){let x=g.find(z=>z.a===i.ambiente);if(!x)g.push(x={a:i.ambiente,l:[]});x.l.push(i)}return g};
+    if(pl.length){add({title:'1. Informações para definir',description:'Escolha uma opção ou use “Outro” para escrever.',pageBreakItem:{}},null);
+      for(const g of grp(pl))for(const i of g.l){const nm=fmNome(i),base=g.a+(nm?' · '+nm:''),ds=[i.medida,i.obs&&('Obs.: '+i.obs.split('\n')[0])].filter(Boolean).join(' — ');
+        for(const[f,lb]of RF){if(!pf(i,f))continue;
+          if(f==='mat')add({title:base+' — '+lb,description:ds+(matDef(i)?(ds?'\n':'')+'Atual: '+i.material:''),questionItem:rad(mats.length?mats:['MDF Branco','MDF Amadeirado','Laca'],true)},{t:'mat',i:i.id});
+          if(f==='pux')add({title:base+' — '+lb,description:ds+(i.pux?(ds?'\n':'')+'Atual: '+i.pux:''),questionItem:rad([...PUXS,'Sem puxador'],true)},{t:'pux',i:i.id});
+          if(f==='led')add({title:base+' — '+lb,description:ds,questionItem:rad(LEDOP,true)},{t:'led',i:i.id})}}}
+    if(sv.length){add({title:(pl.length?'2. ':'')+'Conferir e dar o visto',description:'Para cada item: se estiver de acordo, marque “De acordo”. Se algo precisa mudar, marque “Precisa ajustar” e escreva o que mudar.',pageBreakItem:{}},null);
+      for(const g of grp(sv)){const ops={},seen=new Set();
+        g.l.forEach((i,n)=>{const d0=String(i.descricao||'').trim(),nm=d0&&d0!=='.'?d0:'Item '+(n+1),det=[matDef(i)?i.material:'material a definir',i.pux!=null?'puxador '+(i.pux||'a definir'):'',i.led&&i.led!=='na'?'LED '+(i.led==='def'?'a definir':lt(i)):''].filter(Boolean).join(' · ');
+          let v=(nm+(i.medida?' — '+i.medida:'')+' ('+det+')').replace(/\s+/g,' ').slice(0,480);{const v0=v;let c=2;while(seen.has(v))v=v0+' ('+(c++)+')'}seen.add(v);ops[v]=i.id});
+        add({title:g.a+' — itens de acordo',description:'Marque os itens que você conferiu e estão de acordo. Se algum precisa mudar, deixe sem marcar e explique na pergunta seguinte.',questionItem:{question:{required:false,choiceQuestion:{type:'CHECKBOX',options:Object.keys(ops).map(v=>({value:v}))}}}},{t:'visA',ops});
+        add({title:g.a+' — algo precisa ajustar? (opcional)',questionItem:{question:{required:false,textQuestion:{paragraph:true}}}},{t:'ajA',a:g.a})}}
+    add({title:'Observações gerais (opcional)',questionItem:{question:{required:false,textQuestion:{paragraph:true}}}},{t:'geral'});
+    const up=await gReq(FAPI+'/'+form.formId+':batchUpdate',{method:'POST',body:JSON.stringify({includeFormInResponse:false,requests:req})});
+    const mapa={};(up.replies||[]).slice(1).forEach((r,k)=>{const m=meta[k],q=r.createItem&&r.createItem.questionId;if(m&&q&&q[0])mapa[q[0]]=m});
+    try{await gReq(FAPI+'/'+form.formId+':setPublishSettings',{method:'POST',body:JSON.stringify({publishSettings:{publishState:{isPublished:true,isAcceptingResponses:true}},updateMask:'publishState'})})}catch(e){}
+    const nf={id:form.formId,url:form.responderUri,em:today(),por:me||'',mapa,apl:[]},cur=obras.find(x=>x.id===o.id)||o;
+    await updO(o.id,{forms:[...((cur.forms||[]).map(x=>({...x,ativo:false}))),{...nf,ativo:true}]});hist(o.id,'','','Formulário','','criado');
+    note('Formulário criado. Agora envie o link para o responsável.');respUI(obras.find(x=>x.id===o.id)||o)}
+  catch(e){console.error(e);note(e&&e.code==='login'?'Entre no Google (botão da nuvem) para criar o formulário.':e&&e.code==='escopo'?'Falta liberar a permissão de Formulários do Google. Toque na nuvem → Sincronizar agora e marque todas as caixas.':'Não foi possível criar o formulário: '+String(e&&e.message||e).slice(0,140))}
+  finally{b.disabled=false;b.textContent=t0}}
+let FR=null;
+function ledDe(v){if(v===LEDOP[0])return{led:'na'};if(v===LEDOP[1])return{led:'sim',ledTipo:'slim'};if(v===LEDOP[2])return{led:'sim',ledTipo:'fita'};return{led:'sim',ledTipo:'especial',ledDesc:v}}
+async function fmVer(o){const f=fmUlt(o),b=$('#fmVer'),t0=b.textContent;b.disabled=true;b.textContent='Buscando…';
+  try{const r=await gReq(FAPI+'/'+f.id+'/responses');const rs=(r.responses||[]).sort((a,b)=>String(a.lastSubmittedTime).localeCompare(String(b.lastSubmittedTime)));
+    const it=id=>itens.find(x=>x.id===id),lin=[];
+    for(const x of rs){const A=x.answers||{},val=q=>{const a=A[q];return a&&a.textAnswers&&a.textAnswers.answers?a.textAnswers.answers.map(v=>v.value).join(', '):''};
+      let nome='';const L=[];
+      for(const[q,m]of Object.entries(f.mapa)){const a=A[q],vs=a&&a.textAnswers&&a.textAnswers.answers?a.textAnswers.answers.map(v=>v.value):[];if(!vs.length)continue;const v=vs.join(', ');
+        if(m.t==='nome')nome=v;else if(m.t==='visA')vs.forEach(x=>{const id=m.ops[x]||m.ops[Object.keys(m.ops).find(k=>k.trim()===x.trim())];if(id)L.push({t:'vis',i:id,v:'De acordo'})});else if(m.t==='ajA')L.push({t:'aja',a:m.a,v});else L.push({...m,v})}
+      lin.push({rid:x.responseId,em:x.lastSubmittedTime,nome,L,ja:(f.apl||[]).includes(x.responseId)})}
+    FR={o,f,lin};const ROTF={mat:'Material',pux:'Puxador',led:'Tipo de LED',vis:'Visto',aja:'Precisa ajustar',geral:'Observações gerais'};
+    $('#frH').textContent=rs.length?rs.length+' resposta(s) recebida(s). Confira e aplique o que estiver certo.':'Ainda não chegou nenhuma resposta neste formulário.';
+    $('#frL').innerHTML=lin.map((x,k)=>'<div class="fr-r"><h4>'+esc(x.nome||'Sem nome')+' · '+esc(new Date(x.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))+(x.ja?' · <span class="hint">já aplicada</span>':'')+'</h4>'+
+      x.L.map((a,j)=>{const i=it(a.i);return'<label class="fr-a'+(x.ja?' ok':'')+'"><input type="checkbox" data-fr="'+k+':'+j+'"'+(x.ja?'':' checked')+'><span><span class="q">'+esc(a.t==='geral'?'Geral':a.t==='aja'?a.a:(i?i.ambiente+(fmNome(i)?' · '+fmNome(i):''):'Item removido'))+' — '+ROTF[a.t]+'</span><br><span class="v">'+esc(a.v)+'</span>'+(a.aj?'<br>'+esc(a.aj):'')+'</span></label>'}).join('')+'</div>').join('');
+    $('#frOk').disabled=!lin.some(x=>!x.ja);$('#dFr').showModal()}
+  catch(e){console.error(e);note(e&&e.code==='escopo'?'Falta liberar a permissão de Formulários do Google. Toque na nuvem → Sincronizar agora e marque todas as caixas.':'Não foi possível buscar as respostas: '+String(e&&e.message||e).slice(0,140))}
+  finally{b.disabled=false;b.textContent=t0}}
+$('#frOk').onclick=async()=>{if(!FR)return;const{o,f,lin}=FR,b=$('#frOk');b.disabled=true;const feitas=new Set(f.apl||[]);let n=0;
+  for(const[k,x]of lin.entries()){let algum=false;for(const[j,a]of x.L.entries()){const cb=document.querySelector('[data-fr="'+k+':'+j+'"]');if(!cb||!cb.checked)continue;
+      const i=itens.find(z=>z.id===a.i),quem='Formulário'+(x.nome?' ('+x.nome+')':''),pend={...((i&&i.pend)||{})};
+      if(a.t==='geral'||a.t==='aja'){const cur=obras.find(z=>z.id===o.id)||o;await updO(o.id,{obs:((cur.obs||'')+'\n['+quem+' · '+br(today())+'] '+(a.t==='aja'?a.a+': ':'')+a.v).trim()});n++;algum=true;continue}
+      if(!i)continue;
+      if(a.t==='mat'){pend.mat=false;await upd(i.id,{material:a.v,pend})}
+      else if(a.t==='pux'){pend.pux=false;await upd(i.id,{pux:a.v==='Sem puxador'?null:a.v,pend})}
+      else if(a.t==='led'){pend.led=false;await upd(i.id,{...ledDe(a.v),pend})}
+      else if(a.t==='vis'){if(a.v==='De acordo')await upd(i.id,{aprov:true,aprovEm:today(),aprovPor:quem})}
+      n++;algum=true}
+    if(algum)feitas.add(x.rid)}
+  const cur=obras.find(z=>z.id===o.id)||o;await updO(o.id,{forms:(cur.forms||[]).map(z=>z.id===f.id?{...z,apl:[...feitas]}:z)});
+  $('#dFr').close();note(n?n+' resposta(s) aplicada(s) nos itens.':'Nada selecionado para aplicar.');render();const no=obras.find(z=>z.id===o.id);if(no&&$('#dR').open)respUI(no)};
 /* PDF de pendências */
 let JSP=null;function loadPDF(){return JSP||(JSP=new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf);const sc=document.createElement('script');sc.src='jspdf.umd.min.js';sc.onload=()=>window.jspdf?res(window.jspdf):rej(new Error('pdf'));sc.onerror=()=>{JSP=null;rej(new Error('pdf'))};document.head.appendChild(sc)}))}
 async function logoPNG(){try{const im=new Image();im.src='logo.png';await im.decode();const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return{u:c.toDataURL('image/png'),r:im.naturalHeight/im.naturalWidth}}catch(e){return null}}
