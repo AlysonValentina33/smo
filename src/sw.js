@@ -1,7 +1,7 @@
 /* SMO app — service worker: guarda o app no aparelho para abrir sem internet e entrega fotos/vídeos guardados localmente */
 const VERSAO='__VERSAO__';
 const CACHE='smo-'+VERSAO;
-const ARQS=['./','index.html','local.js','manifest.webmanifest','logo.png','icon-192.png','icon-512.png'];
+const ARQS=['./','index.html','local.js','manifest.webmanifest','logo.png','icon-192.png','icon-512.png','jspdf.umd.min.js'];
 const EXTRA=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(async c=>{await c.addAll(ARQS.map(u=>new Request(u,{cache:'reload'})));for(const u of EXTRA){try{await c.add(new Request(u,{mode:'no-cors'}))}catch(x){}}}))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('smo-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

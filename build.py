@@ -19,6 +19,7 @@ ver = time.strftime('%Y%m%d%H%M%S')
 sw = open(os.path.join(REPO, 'src', 'sw.js'), encoding='utf-8').read().replace('__VERSAO__', ver)
 open(os.path.join(REPO, 'sw.js'), 'w', encoding='utf-8').write(sw)
 shutil.copy('/home/claude/gestor/logo.png', os.path.join(REPO, 'logo.png'))
+shutil.copy('/home/claude/gestor/jspdf.umd.min.js', os.path.join(REPO, 'jspdf.umd.min.js'))
 im = Image.open('/home/claude/gestor/logo.png').convert('RGBA')
 for n in (192, 512):
     bg = Image.new('RGBA', (n, n), (255, 255, 255, 255))
