@@ -20,6 +20,7 @@ sw = open(os.path.join(REPO, 'src', 'sw.js'), encoding='utf-8').read().replace('
 open(os.path.join(REPO, 'sw.js'), 'w', encoding='utf-8').write(sw)
 shutil.copy('/home/claude/gestor/logo.png', os.path.join(REPO, 'logo.png'))
 shutil.copy('/home/claude/gestor/jspdf.umd.min.js', os.path.join(REPO, 'jspdf.umd.min.js'))
+for _f in ['three.min.js','ColladaLoader.js','SMO_Exportar3D.rbz']: shutil.copy('/home/claude/gestor/'+_f, os.path.join(REPO, _f))
 im = Image.open('/home/claude/gestor/logo.png').convert('RGBA')
 for n in (192, 512):
     bg = Image.new('RGBA', (n, n), (255, 255, 255, 255))
