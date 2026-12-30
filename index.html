@@ -68,7 +68,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero .btn{background:var(--panel);color:var(--ink);border-color:var(--line)}
 .hero .btn.pri{background:var(--or);color:#1C1B19;border-color:var(--or)}
 .hero .btn.lock{border-style:dashed}
-.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.meters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .mtr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px}
 .mtr .lb{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .mtr .nm{font-weight:600}
@@ -127,7 +127,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <label class="fld">Ambiente<select id="fA"></select></label>
   <label class="fld">Material<select id="fM"></select></label>
   <label class="fld">Mostrar<select id="fP">
-    <option value="">Todos os itens</option><option value="pend">Com pendência</option><option value="mat">Material a definir</option><option value="pux">Puxador a definir</option><option value="pusi">Puxador a usinar</option><option value="led">LED a definir</option><option value="fonte">Fonte do LED a definir</option><option value="usi">LED a usinar</option><option value="cor">Cor da laca a definir</option><option value="rsp">Pendente com o responsável</option><option value="alt">Alterado pelo responsável</option><option value="exec">Falta corrigir no executivo</option><option value="vis">Sem visto do responsável</option><option value="obs">Com observação</option><option value="fot">Com foto</option></select></label>
+    <option value="">Todos os itens</option><option value="naopr">Ainda não prontos (projetando ou em produção)</option><option value="pronto">Prontos (pré-montado ou embalado)</option><option value="entr">Entregues ou instalados</option><option value="pend">Com pendência</option><option value="mat">Material a definir</option><option value="pux">Puxador a definir</option><option value="pusi">Puxador a usinar</option><option value="led">LED a definir</option><option value="fonte">Fonte do LED a definir</option><option value="usi">LED a usinar</option><option value="cor">Cor da laca a definir</option><option value="rsp">Pendente com o responsável</option><option value="alt">Alterado pelo responsável</option><option value="exec">Falta corrigir no executivo</option><option value="vis">Sem visto do responsável</option><option value="obs">Com observação</option><option value="fot">Com foto</option></select></label>
   <button class="btn" id="copiar">Copiar lista</button>
   <div class="cnt" id="cnt" aria-live="polite"></div>
 </section>
@@ -150,6 +150,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sh{font-size:12px;color:var(--mut);padding-top:8px;font-weight:600}
 .qt{font:700 20px/1.3 Inter,system-ui,sans-serif;text-align:right;white-space:nowrap}
 .dt{font-weight:500;line-height:1.4}
+.etb{display:flex;align-items:center;gap:8px;margin:7px 0 2px;flex-wrap:wrap}.etb .sg{display:flex;gap:3px}.etb .sg button{width:34px;height:12px;border-radius:4px;border:0;background:var(--line);cursor:pointer;padding:0;position:relative}.etb .sg button:disabled{cursor:default}
+.etb .sg button.on{background:var(--etc,#F08A1D)}.etb .sg button.cur{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--etc,#F08A1D)}.etb .lb2{font-size:12.5px;font-weight:800;color:var(--etc,#B8611A)}.etb .lb2 small{font-weight:500;color:var(--mut,#8a857c);margin-left:5px}
+.etb .xp{font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer}
+.row.et0{--etc:#8a857c}.row.et1{--etc:#2a7de1}.row.et2{--etc:#8E44AD}.row.et3{--etc:#C99A00}.row.et4{--etc:#2E8B57}.row.et5{--etc:#1E7A46}
+.row.cmp{padding:7px 0}.row.cmp .ds2{grid-column:2/-1}.row.cmp .cells,.row.cmp .tl,.row.cmp .ul,.row.cmp .ed{display:none!important}.row.cmp .dt{font-weight:700}
+.row.et4.cmp,.row.et5.cmp{opacity:.45}.row.et4.cmp:hover,.row.et5.cmp:hover{opacity:.8}.row.et4.cmp .dt,.row.et5.cmp .dt,.row.et4.cmp .md,.row.et5.cmp .md{text-decoration:line-through}
+.gpr{font-size:12px;font-weight:700;color:#1E7A46;background:rgba(46,139,87,.1);border-radius:999px;padding:3px 9px}
 .md{color:var(--mut);font-size:14px;margin-top:2px;white-space:nowrap}
 .tl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .obb{min-height:36px;padding:4px 10px;border:1px dashed var(--line);border-radius:6px;background:none;cursor:pointer;font-size:14px;color:var(--mut);text-align:left;white-space:pre-wrap}
@@ -824,10 +831,14 @@ const matTxt=i=>!!(i.material&&!/^a definir$/i.test(i.material.trim()));
 const matDef=i=>matTxt(i)&&!matGen(i.material);
 const pf=(i,f)=>!!(i.pend&&i.pend[f]);
 const RF=[['mat','Material'],['pux','Puxador'],['led','Tipo de LED']];
-const P={mat:i=>!matDef(i)||pf(i,'mat'),pux:i=>i.pux===''||pf(i,'pux'),led:i=>i.led==='def'||pf(i,'led'),fonte:i=>hasLed(i)&&!i.ledFonte&&!pf(i,'led'),usi:i=>i.led==='sim',pusi:i=>!!i.pux&&!pf(i,'pux')&&i.puxUs!=='usinado',cor:i=>isLaca(i.material)&&!i.corLaca,exec:i=>!i.exec,obs:i=>!!i.obs,fot:i=>!!(i.fotos&&i.fotos.length),rsp:i=>RF.some(([f])=>pf(i,f)),vis:i=>!i.aprov,alt:i=>!!(i.alt&&Object.keys(i.alt).length)};
+const P={naopr:i=>ETI(i)<2,pronto:i=>ETI(i)>=2&&ETI(i)<4,entr:i=>ETI(i)>=4,mat:i=>!matDef(i)||pf(i,'mat'),pux:i=>i.pux===''||pf(i,'pux'),led:i=>i.led==='def'||pf(i,'led'),fonte:i=>hasLed(i)&&!i.ledFonte&&!pf(i,'led'),usi:i=>i.led==='sim',pusi:i=>!!i.pux&&!pf(i,'pux')&&i.puxUs!=='usinado',cor:i=>isLaca(i.material)&&!i.corLaca,exec:i=>!i.exec,obs:i=>!!i.obs,fot:i=>!!(i.fotos&&i.fotos.length),rsp:i=>RF.some(([f])=>pf(i,f)),vis:i=>!i.aprov,alt:i=>!!(i.alt&&Object.keys(i.alt).length)};
 const isResp=()=>document.body.classList.contains('resp');
 const antes=(i,f)=>pf(i,f)?'Pendente':f==='mat'?(matDef(i)?i.material+(i.corLaca?' ('+i.corLaca+(i.codLaca?' · '+i.codLaca:'')+')':''):matTxt(i)?i.material+' (padrão a definir)':'A definir'):f==='pux'?(i.pux==null?'Não se aplica':i.pux?i.pux+(i.puxUs==='usinado'?' · usinado':' · a usinar'):'A definir'):f==='led'?(i.led==='def'?'A definir':hasLed(i)?lt(i)+' · '+LED[i.led]+(i.ledFonte?' · fonte: '+i.ledFonte:''):'Não se aplica'):(i.obs||'sem observação');
 const marca=(i,f,d)=>{if(isResp()&&!(i.alt&&i.alt[f]))d.alt={[f]:{de:antes(i,f),em:today()}};else if(isResp())d.alt={[f]:{em:today()}};return d};
+const ETP=[['proj','Projetando'],['prod','Em produção'],['pre','Pré-montado'],['emb','Embalado'],['ent','Entregue'],['inst','Instalado']];
+const ETI=i=>Math.max(0,ETP.findIndex(x=>x[0]===(i.etapa||'proj'))),ETN=k=>(ETP.find(x=>x[0]===(k||'proj'))||ETP[0])[1];
+const ABR=new Set();
+const etBar=(i,cmp)=>{const k=ETI(i);return'<div class="etb"><div class="sg" role="group" aria-label="Etapa do item">'+ETP.map((x,j)=>'<button type="button" data-etp="'+esc(i.id)+':'+x[0]+'" class="'+(j<=k?'on':'')+(j===k?' cur':'')+'" title="'+x[1]+'" aria-label="'+x[1]+'" aria-pressed="'+(j===k)+'"'+(ro?' disabled':'')+'></button>').join('')+'</div><span class="lb2">'+ETN(i.etapa)+(i.etapaEm?'<small>'+br(i.etapaEm)+(i.etapaPor?' · '+esc(nomeDe(i.etapaPor)):'')+'</small>':'')+'</span>'+(k>=2?'<button type="button" class="xp" data-exp="'+esc(i.id)+'">'+(cmp?'▾ Ver detalhes':'▴ Resumir')+'</button>':'')+'</div>'};
 const pend=i=>P.mat(i)||P.pux(i)||P.led(i)||P.cor(i)||P.fonte(i);
 const medOk=(o,a)=>!!(o.medicao&&o.medicao[slug(a)]&&o.medicao[slug(a)].ok);
 const curto=t=>t.length>60?t.slice(0,58)+'…':t;
@@ -845,13 +856,13 @@ function fail(e){
 }
 const qs={};
 function write(path,fn){const p=(qs[path]||Promise.resolve()).then(fn).catch(fail);qs[path]=p;return p}
-const ROT={material:'Material',corLaca:'Material',codLaca:'Material',pux:'Puxador',puxUs:'Puxador',led:'LED',ledTipo:'LED',ledDesc:'LED',ledFonte:'LED',obs:'Observação',exec:'Correção',aprov:'Visto',fotos:'Fotos',alt:'Ciente das alterações',pend:'Pendência',ambiente:'Dados do item',descricao:'Dados do item',medida:'Dados do item',qtd:'Dados do item'};
+const ROT={material:'Material',corLaca:'Material',codLaca:'Material',pux:'Puxador',puxUs:'Puxador',led:'LED',ledTipo:'LED',ledDesc:'LED',ledFonte:'LED',obs:'Observação',exec:'Correção',aprov:'Visto',etapa:'Etapa',etapaEm:'Etapa',etapaPor:'Etapa',fotos:'Fotos',alt:'Ciente das alterações',pend:'Pendência',ambiente:'Dados do item',descricao:'Dados do item',medida:'Dados do item',qtd:'Dados do item'};
 const FK={'Material':'mat','Puxador':'pux','LED':'led','Observação':'obs'};
 function hist(oid,item,itemId,campo,de,para){if(!db||ro)return;const e={obraId:oid,itemId:itemId||'',item,campo,de:de||'',para:para||'',uid:me||'',ts:new Date().toISOString(),resp:isResp()};write('hist',()=>db.collection('hist').add(e))}
 const upd=(id,d,lbl)=>{if(ro||!db)return Promise.resolve();const i=itens.find(x=>x.id===id);
   if(i){const cs=uniq(Object.keys(d).map(k=>ROT[k]));const campo=lbl||cs.filter(c=>c!=='Pendência').join(', ')||cs.join(', ');let de='',para='';
     if(!lbl&&campo){const nx={...i,...d,pend:{...(i.pend||{}),...(d.pend||{})}},k=FK[campo];
-      if(k){de=antes(i,k);para=antes(nx,k)}else if(campo==='Correção'){de=i.exec?'Corrigido':'A corrigir';para=nx.exec?'Corrigido':'A corrigir'}else if(campo==='Visto'){de=i.aprov?'Aprovado':'Sem visto';para=nx.aprov?'Aprovado':'Sem visto'}else if(campo==='Fotos'){de=(i.fotos||[]).length+' foto(s)';para=(nx.fotos||[]).length+' foto(s)'}}
+      if(k){de=antes(i,k);para=antes(nx,k)}else if(campo==='Correção'){de=i.exec?'Corrigido':'A corrigir';para=nx.exec?'Corrigido':'A corrigir'}else if(campo==='Etapa'){de=ETN(i.etapa);para=ETN(nx.etapa)}else if(campo==='Visto'){de=i.aprov?'Aprovado':'Sem visto';para=nx.aprov?'Aprovado':'Sem visto'}else if(campo==='Fotos'){de=(i.fotos||[]).length+' foto(s)';para=(nx.fotos||[]).length+' foto(s)'}}
     if(campo){d.ult={uid:me||'',ts:new Date().toISOString(),c:campo};hist(i.obraId,i.ambiente+' · '+curto(i.descricao),i.id,campo,de,para)}}
   return write('itens/'+id,()=>db.doc('itens/'+id).update(d))};
 const updO=(id,d)=>{if(ro||!db)return Promise.resolve();return write('obras/'+id,()=>db.doc('obras/'+id).update(d))};
@@ -916,7 +927,8 @@ function renderObra(o,mem){
   const M=[['Medição',nm,ambs.length,'ambientes medidos',(ambs.length-nm)+' a medir'],
     ['Material',all.filter(matDef).length,all.length,'definidos',all.filter(P.mat).length+' a definir · '+all.filter(P.cor).length+' cor de laca'],
     ['Puxador',px.filter(i=>i.pux).length,px.length,'definidos',px.filter(P.pux).length+' a definir · '+all.filter(P.pusi).length+' a usinar'],
-    ['LED',all.filter(i=>i.led!=='def'&&!pf(i,'led')).length,all.length,'definidos',all.filter(P.fonte).length+' fonte a definir · '+all.filter(P.usi).length+' a usinar']];
+    ['LED',all.filter(i=>i.led!=='def'&&!pf(i,'led')).length,all.length,'definidos',all.filter(P.fonte).length+' fonte a definir · '+all.filter(P.usi).length+' a usinar'],
+    ['Produção',all.filter(i=>ETI(i)>=2).length,all.length,'prontos',all.filter(i=>ETI(i)===1).length+' em produção · '+all.filter(i=>ETI(i)>=4).length+' entregues · '+all.filter(i=>ETI(i)===5).length+' instalados']];
   $('#hero').innerHTML='<div class="hh"><div><h1>'+esc(o.nome)+'</h1><p class="meta">'+meta+'</p>'+(o.obs?'<p class="meta">'+esc(o.obs)+'</p>':'')+'</div><div class="acts">'+
     '<button class="btn" id="hDit"'+(ro?' disabled':'')+'>'+IC.mic+'Ditar</button><button class="btn" id="hResp">Pessoas</button><button class="btn" id="edO"'+(ro?' disabled':'')+'>Editar obra</button><button class="btn" id="addA"'+(ro?' disabled':'')+'>+ Ambiente</button><button class="btn" id="addI"'+(ro?' disabled':'')+'>+ Item</button>'+
     '<a class="btn '+(nf?'lock':'pri')+'" href="#rel-'+esc(o.id)+'">'+(nf?'Relatório · faltam '+nf:'Gerar relatório')+'</a></div></div><div class="meters">'+
@@ -936,10 +948,10 @@ function renderObra(o,mem){
   const groups=[];for(const i of vis){let g=groups.find(x=>x.a===i.ambiente);if(!g)groups.push(g={a:i.ambiente,c:i.codAmb,l:[]});g.l.push(i)}
   const semFiltro=vis.length===all.length&&!$('#fA').value;if(semFiltro)ambs.forEach(a=>{if(!groups.some(g=>g.a===a)){const d=ambDoc(o,a);groups.push({a,c:d&&d.codAmb||'',l:[]})}});
   $('#list').className='list pad';
-  $('#list').innerHTML=groups.length?groups.map(g=>{const ga=all.filter(i=>i.ambiente===g.a),n=ga.filter(pend).length,mo=medOk(o,g.a),me=mo&&o.medicao[slug(g.a)].em;
-    return '<section class="grp"><div class="gh"><h2>'+esc(g.a)+'<small>'+(g.c?'cód. '+esc(g.c)+' · ':'')+ga.length+' ite'+(ga.length===1?'m':'ns')+'</small></h2><div class="gr"><span class="gp'+(n?'':' ok')+'">'+(n?n+' com pendência':ga.length?'Itens completos':'Sem itens')+'</span>'+
+  $('#list').innerHTML=groups.length?groups.map(g=>{const ga=all.filter(i=>i.ambiente===g.a),n=ga.filter(i=>pend(i)&&ETI(i)<2).length,mo=medOk(o,g.a),me=mo&&o.medicao[slug(g.a)].em;
+    return '<section class="grp"><div class="gh"><h2>'+esc(g.a)+'<small>'+(g.c?'cód. '+esc(g.c)+' · ':'')+ga.length+' ite'+(ga.length===1?'m':'ns')+'</small></h2><div class="gr"><span class="gp'+(n?'':' ok')+'">'+(n?n+' com pendência':ga.length?'Itens completos':'Sem itens')+'</span>'+(ga.length&&ga.some(i=>ETI(i)>=2)?'<span class="gpr">'+ga.filter(i=>ETI(i)>=2).length+'/'+ga.length+' prontos'+(ga.some(i=>ETI(i)>=4)?' · '+ga.filter(i=>ETI(i)>=4).length+' entregues':'')+'</span>':'')+
     '<button class="med" data-k="'+esc('med:'+g.a)+'" data-med="'+esc(g.a)+'" aria-pressed="'+mo+'"'+(ro?' disabled':'')+'>'+(mo?IC.ok+'Medido'+(me?' em '+br(me):''):IC.rule+'Medição pendente')+'</button>'+ambBtns(o,g.a)+'</div></div>'+ambVids(o,g.a)+(ro?'':'<div class="gadd"><button class="med2" data-addi="'+esc(g.a)+'">+ Item neste ambiente</button><button class="med2" data-edamb="'+esc(g.a)+'">Renomear ambiente</button></div>')+
-    (g.l.length?'<div class="sh"><span></span><span>Descrição</span><span>Material</span><span>Puxador</span><span>LED</span><span>Executivo · visto</span><span></span></div>'+g.l.map(i=>row(i,false)).join(''):'<div class="gvz">Nenhum item neste ambiente ainda. Toque em “+ Item neste ambiente”.</div>')+'</section>'}).join('')
+    (g.l.length?'<div class="sh"><span></span><span>Descrição</span><span>Material</span><span>Puxador</span><span>LED</span><span>Executivo · visto</span><span></span></div>'+g.l.slice().sort((a,b)=>(ETI(a)>=4)-(ETI(b)>=4)).map(i=>row(i,false)).join(''):'<div class="gvz">Nenhum item neste ambiente ainda. Toque em “+ Item neste ambiente”.</div>')+'</section>'}).join('')
     :'<div class="empty">'+(all.length?'Nenhum item com esses filtros.':'Esta obra ainda não tem itens. Crie um ambiente com “+ Ambiente” e depois os itens dentro dele, ou mande a OS no chat.')+'</div>';
 }
 let histU=null,histO=null,histL=[],histOk=false;
@@ -1010,7 +1022,8 @@ function row(i,resp){
   const cie=!resp&&P.alt(i)&&!ro?'<button class="cie" data-cie="'+esc(i.id)+'" data-k="'+esc(i.id+':cie')+'">✓ Ciente das alterações do responsável</button>':'';
   const obs=cie+'<button class="obb'+(i.obs?' has':'')+(oal?' al':'')+'" data-k="'+esc(i.id+':obs')+'" data-id="'+esc(i.id)+'" data-f="obs"'+(ro?' disabled':'')+'>'+(i.obs?'<b>Obs.'+(oal?' (alterada pelo responsável)':'')+':</b> '+esc(i.obs):'+ Observação')+'</button>';
   const vis=resp?'<button class="c ap" data-k="'+esc(i.id+':aprov')+'" data-id="'+esc(i.id)+'" data-f="aprov" aria-pressed="'+!!i.aprov+'"'+(ro?' disabled':'')+'><span class="k">Seu visto</span>'+(i.aprov?'✓ Visto dado':'Dar visto')+(i.aprov&&i.aprovEm?'<small>'+br(i.aprovEm)+'</small>':'')+'</button>':'';
-  return '<div class="row"><div class="qt">'+esc(i.qtd||1)+'×</div><div class="ds2"><div class="dt">'+esc(i.descricao)+'</div>'+(i.medida?'<div class="md">'+esc(i.medida)+'</div>':'')+(!resp&&i.ult&&i.ult.ts?'<div class="ul">Última alteração: '+esc(nomeDe(i.ult.uid))+' · '+dh(i.ult.ts)+(i.ult.c?' · '+esc(i.ult.c):'')+'</div>':'')+
+  const ek=ETI(i),cmp=!resp&&ek>=2&&!ABR.has(i.id);
+  return '<div class="row et'+ek+(cmp?' cmp':'')+'"><div class="qt">'+esc(i.qtd||1)+'×</div><div class="ds2"><div class="dt">'+esc(i.descricao)+'</div>'+(i.medida?'<div class="md">'+esc(i.medida)+'</div>':'')+(resp?'':etBar(i,cmp))+(!resp&&i.ult&&i.ult.ts?'<div class="ul">Última alteração: '+esc(nomeDe(i.ult.uid))+' · '+dh(i.ult.ts)+(i.ult.c?' · '+esc(i.ult.c):'')+'</div>':'')+
   '<div class="tl">'+fotos+cam+(subindo.has(i.id)?'<span class="up">Enviando foto…</span>':'')+obs+'</div></div>'+
   '<div class="cells">'+mat+pux+led+ex+vis+'</div>'+(resp?'':'<button class="ed" data-k="'+esc(i.id+':ed')+'" data-ed="'+esc(i.id)+'" aria-label="Editar item"'+(ro?' disabled':'')+'>'+IC.pen+'</button>')+'</div>';
 }
@@ -1090,6 +1103,10 @@ $('#list').addEventListener('click',e=>{
   if(cm){abrirLote(cm.dataset.cam);return}
   const ft=e.target.closest('[data-foto]');
   if(ft){openFoto(ft.dataset.foto,+ft.dataset.ix);return}
+  const etb=e.target.closest('[data-etp]');
+  if(etb){if(ro||!db)return;const[id,k]=etb.dataset.etp.split(':'),i=itens.find(x=>x.id===id);if(!i||(i.etapa||'proj')===k)return;ABR.delete(id);upd(id,{etapa:k,etapaEm:today(),etapaPor:me||''});return}
+  const exb=e.target.closest('[data-exp]');
+  if(exb){const id=exb.dataset.exp;ABR.has(id)?ABR.delete(id):ABR.add(id);render();return}
   const b=e.target.closest('[data-f]');
   if(b){if(ro||!db)return;const i=itens.find(x=>x.id===b.dataset.id);if(!i)return;
     if(b.dataset.f==='exec'){const v=!i.exec;upd(i.id,{exec:v,execEm:v?today():null});return}
