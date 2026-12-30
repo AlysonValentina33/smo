@@ -2569,7 +2569,7 @@ $('#plBt').onclick=btConnect;btUI();
 /* 3D */
 let T3P=null,T3=null;
 function loadThree(){return T3P||(T3P=new Promise((res,rej)=>{if(window.THREE)return res(window.THREE);const sc=document.createElement('script');sc.src='three.min.js';sc.onload=()=>window.THREE?res(window.THREE):rej(new Error('x'));sc.onerror=()=>{T3P=null;rej(new Error('x'))};document.head.appendChild(sc)}))}
-async function t3Open(){const box=$('#pl3');if(!$('#plHint').classList.contains('warn'))$('#plHint').textContent='Toque num objeto, parede, porta ou ponto para selecionar e editar ao lado. Arraste o objeto selecionado para mover. Arraste o fundo para girar.';if(!PL.d.ch.length&&!PL.d.sh.length){t3Dispose();box.innerHTML='<div class="empty" style="padding:60px 20px">Desenhe a planta primeiro para ver em 3D.</div>';skBtn(box);return}
+async function t3Open(){const box=$('#pl3');if(!$('#plHint').classList.contains('warn'))$('#plHint').textContent='Girar: arraste. Mover a vista: botão do meio, botão direito ou Shift + arrastar (no tablet, dois dedos). Zoom: rodinha no ponto que quiser (pinça no tablet). Duplo clique centraliza ali. Toque num item para editar.';if(!PL.d.ch.length&&!PL.d.sh.length){t3Dispose();box.innerHTML='<div class="empty" style="padding:60px 20px">Desenhe a planta primeiro para ver em 3D.</div>';skBtn(box);return}
   if(!T3)box.innerHTML='<div class="empty" style="padding:60px 20px">Carregando 3D…</div>';let THREE;try{THREE=await loadThree()}catch(e){box.innerHTML='<div class="empty" style="padding:60px 20px">Não foi possível carregar a visualização 3D. Verifique a conexão.</div>';return}
   if(!PL.open||PL.tab!=='3d')return;t3Build(THREE,box);skBtn(box)}
 function skBtn(box){const o=curObra(),L=((o&&o.p3d)||[]).filter(p=>p.dados);if(!L.length)return;const d=document.createElement('div');d.className='sk3';d.innerHTML='<span>3D:</span><b>Minha planta</b>'+L.map((p,k)=>'<button type="button" data-sk="'+k+'">SketchUp · '+esc(p.nome)+'</button>').join('');box.appendChild(d);d.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>abrir3D(L[+b.dataset.sk]))}
@@ -2581,35 +2581,40 @@ function t3Build(THREE,box){t3Dispose();box.innerHTML='';const W=box.clientWidth
   const S=PL.sel,objs=[],WK={};walls().forEach(w=>WK[w.key]=w);let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
   for(const m of G){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(m.pos,3));g.computeVertexNormals();geos.push(g);
     const cut=!!(m.ref&&m.ref.t!=='i'),key=m.mat+(cut?'|c':'');let mt=mats[key];if(!mt)mt=mats[key]=new THREE.MeshLambertMaterial({color:new THREE.Color(m.cor),side:THREE.DoubleSide,transparent:!!m.op,opacity:m.op||1,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,clippingPlanes:cut?clip:[]});
-    const on=t3Ref(m.ref,S),mesh=new THREE.Mesh(g,on?(cut?hM:hMn):mt);mesh.userData.ref=m.ref;sc.add(mesh);const eg=new THREE.EdgesGeometry(g,25);geos.push(eg);const ed=new THREE.LineSegments(eg,cut?eMc:eM);sc.add(ed);objs.push({mesh,ed,ref:m.ref,cut});
+    const on=t3Ref(m.ref,S),mesh=new THREE.Mesh(g,on?(cut?hM:hMn):mt);mesh.userData.ref=m.ref;sc.add(mesh);const eg=new THREE.EdgesGeometry(g,25);geos.push(eg);const ed=new THREE.LineSegments(eg,cut?eMc:eM);sc.add(ed);objs.push({mesh,ed,ref:m.ref,cut,piso:m.mat==='Piso'});
     for(let i=0;i<m.pos.length;i+=3){x0=Math.min(x0,m.pos[i]);x1=Math.max(x1,m.pos[i]);z0=Math.min(z0,m.pos[i+2]);z1=Math.max(z1,m.pos[i+2])}}
-  const ctr=new THREE.Vector3((x0+x1)/2,PE()*.35,(z0+z1)/2),sz=Math.max(x1-x0,z1-z0,2),C=PL.cam||{th:.8,ph:.75,r:sz*1.6+2};
-  T3={ren,sc,cam,mats:[...Object.values(mats),eM,eMc,hM,hMn],geos,ctr,box,objs,clip,...C};
+  const ctr0=new THREE.Vector3((x0+x1)/2,PE()*.35,(z0+z1)/2),sz=Math.max(x1-x0,z1-z0,2),C0={th:.8,ph:.75,r:sz*1.6+2},C=PL.cam&&PL.cam.cx!=null?PL.cam:{...C0,...(PL.cam||{})},ctr=C.cx!=null?new THREE.Vector3(C.cx,C.cy,C.cz):ctr0.clone();
+  T3={ren,sc,cam,mats:[...Object.values(mats),eM,eMc,hM,hMn],geos,ctr,ctr0,C0,box,objs,clip,th:C.th,ph:C.ph,r:C.r};
   const vis=()=>{const T=T3,mode=T3CUT;clip[0].constant=mode==='corte'?1.2:1e4;const cx=T.cam.position.x,cz=T.cam.position.z;
-    for(const o of T.objs){let v=true;const k=o.ref&&o.ref.w;if(mode==='auto'&&k&&WK[k]&&T.ph<1.35){const w=WK[k],m=WP(w,w.L/2,(w.oi+w.oo)/2),d=(cx-m[0])*w.n[0]+(cz-m[1])*w.n[1];if(d>.05&&!t3Ref(o.ref,PL.sel))v=false}o.mesh.visible=v;o.ed.visible=v}};
-  const draw=()=>{const T=T3;if(!T)return;PL.cam={th:T.th,ph:T.ph,r:T.r};T.cam.position.set(T.ctr.x+T.r*Math.cos(T.ph)*Math.sin(T.th),T.ctr.y+T.r*Math.sin(T.ph),T.ctr.z+T.r*Math.cos(T.ph)*Math.cos(T.th));T.cam.lookAt(T.ctr);vis();T.ren.render(T.sc,T.cam)};T3.draw=draw;draw();
+    for(const o of T.objs){let v=true;const k=o.ref&&o.ref.w;if(mode==='auto'&&k&&WK[k]&&T.ph<1.35&&T.ph>-.2){const w=WK[k],m=WP(w,w.L/2,(w.oi+w.oo)/2),d=(cx-m[0])*w.n[0]+(cz-m[1])*w.n[1];if(d>.05&&!t3Ref(o.ref,PL.sel))v=false}if(o.piso&&T.ph<0)v=false;o.mesh.visible=v;o.ed.visible=v}};
+  const draw=()=>{const T=T3;if(!T)return;PL.cam={th:T.th,ph:T.ph,r:T.r,cx:T.ctr.x,cy:T.ctr.y,cz:T.ctr.z};T.cam.position.set(T.ctr.x+T.r*Math.cos(T.ph)*Math.sin(T.th),T.ctr.y+T.r*Math.sin(T.ph),T.ctr.z+T.r*Math.cos(T.ph)*Math.cos(T.th));T.cam.lookAt(T.ctr);vis();T.ren.render(T.sc,T.cam)};T3.draw=draw;draw();
   /* controles do 3D: corte das paredes */
   const cb=document.createElement('div');cb.className='c3';cb.innerHTML='<span>Paredes:</span>'+[['inteiras','Inteiras'],['auto','Corte automático'],['corte','Cortadas a 1,20 m']].map(([k,t])=>'<button type="button" data-c3="'+k+'" aria-pressed="'+(T3CUT===k)+'">'+t+'</button>').join('');box.appendChild(cb);
   cb.addEventListener('click',e=>{const b=e.target.closest('[data-c3]');if(!b)return;T3CUT=b.dataset.c3;try{localStorage.setItem('smo3dCut',T3CUT)}catch(x){}cb.querySelectorAll('[data-c3]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c3===T3CUT));draw()});
-  const el=ren.domElement,pts=new Map(),rc=new THREE.Raycaster(),fl=new THREE.Plane(new THREE.Vector3(0,1,0),0);let d0=0,r0=0,st=null,drg=null;el.style.touchAction='none';
+  const el=ren.domElement,pts=new Map(),rc=new THREE.Raycaster(),fl=new THREE.Plane(new THREE.Vector3(0,1,0),0);let d0=0,r0=0,st=null,drg=null,pan=null,m0=null;el.style.touchAction='none';el.addEventListener('contextmenu',e=>e.preventDefault());
+  const panBy=(dx,dy)=>{const T=T3,f=2*T.r*Math.tan(22.5*Math.PI/180)/Math.max(1,el.clientHeight),rt=new THREE.Vector3(),up=new THREE.Vector3(),fw=new THREE.Vector3();T.cam.getWorldDirection(fw);rt.crossVectors(fw,T.cam.up).normalize();up.crossVectors(rt,fw).normalize();T.ctr.addScaledVector(rt,-dx*f).addScaledVector(up,dy*f)};
+  const hitPt=e=>{const h=pick(e);if(h)return h.point.clone();const p=new THREE.Vector3();return ray(e).ray.intersectPlane(fl,p)?p:null};
+  const zoomAt=(e,k)=>{const T=T3,nr=Math.max(.3,Math.min(250,T.r*k)),kk=nr/T.r,p=e?hitPt(e):null;if(p&&p.distanceTo(T.cam.position)<500)T.ctr.sub(p).multiplyScalar(kk).add(p);T.r=nr;draw()};
   const ray=e=>{const R2=el.getBoundingClientRect();rc.setFromCamera(new THREE.Vector2((e.clientX-R2.left)/R2.width*2-1,-(e.clientY-R2.top)/R2.height*2+1),T3.cam);return rc};
   const pick=e=>{const hs=ray(e).intersectObjects(T3.objs.filter(o=>o.mesh.visible).map(o=>o.mesh),false);for(const h of hs){if(T3CUT==='corte'&&h.point.y>1.2&&h.object.userData.ref&&h.object.userData.ref.t!=='i')continue;return h}return null};
   const flP=e=>{const p=new THREE.Vector3();return ray(e).ray.intersectPlane(fl,p)?[p.x,p.z]:null};
-  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);st={x:e.clientX,y:e.clientY};
-    if(pts.size===2){drg=null;const[a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1])||1;r0=T3.r;return}
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);st={x:e.clientX,y:e.clientY};pan=e.button===1||e.button===2||(e.button===0&&(e.shiftKey||e.ctrlKey))?{x:e.clientX,y:e.clientY}:null;if(pan){e.preventDefault();return}
+    if(pts.size===2){drg=null;const[a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1])||1;r0=T3.r;m0=[(a[0]+b[0])/2,(a[1]+b[1])/2];return}
     if(ro)return;const h=pick(e),rf=h&&h.object.userData.ref;if(rf&&rf.t==='i'&&t3Ref(rf,PL.sel)){const it=(PL.d.it||[]).find(x=>x.id===rf.id),p=flP(e);if(it&&p)drg={it,o0:{x:it.x,y:it.y,r:it.r},p0:p,snap:JSON.stringify(snapObj()),mv:false}}});
   el.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!T3)return;const p=pts.get(e.pointerId),q=[e.clientX,e.clientY];
-    if(pts.size===2){pts.set(e.pointerId,q);const[a,b]=[...pts.values()],dd=Math.hypot(a[0]-b[0],a[1]-b[1]);T3.r=Math.max(1.5,Math.min(80,r0*d0/dd));draw();return}
+    if(pan){panBy(q[0]-pan.x,q[1]-pan.y);pan={x:q[0],y:q[1]};pts.set(e.pointerId,q);draw();return}
+    if(pts.size===2){pts.set(e.pointerId,q);const[a,b]=[...pts.values()],dd=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];T3.r=Math.max(.3,Math.min(250,r0*d0/dd));if(m0){panBy(m[0]-m0[0],m[1]-m0[1]);m0=m}draw();return}
     if(drg){const f=flP(e);pts.set(e.pointerId,q);if(!f)return;if(!drg.mv&&Math.hypot(q[0]-st.x,q[1]-st.y)<5)return;drg.mv=true;const it=drg.it;encS(it,[drg.o0.x+f[0]-drg.p0[0],drg.o0.y+f[1]-drg.p0[1]]);
       const dx=it.x-drg.o0.x,dz=it.y-drg.o0.y;T3.objs.forEach(o=>{if(o.ref&&o.ref.t==='i'&&o.ref.id===it.id){o.mesh.position.set(dx,0,dz);o.ed.position.set(dx,0,dz)}});draw();return}
-    T3.th-=(q[0]-p[0])*.01;T3.ph=Math.max(.08,Math.min(1.52,T3.ph+(q[1]-p[1])*.008));pts.set(e.pointerId,q);draw()});
-  const up=e=>{const single=pts.size===1;pts.delete(e.pointerId);if(drg){const d=drg;drg=null;if(d.mv){pushSnap(d.snap);done();return}}
+    T3.th-=(q[0]-p[0])*.01;T3.ph=Math.max(-1.52,Math.min(1.54,T3.ph+(q[1]-p[1])*.008));pts.set(e.pointerId,q);draw()});
+  const up=e=>{const single=pts.size===1;pts.delete(e.pointerId);if(pts.size<2)m0=null;if(pan){const mv=Math.hypot(e.clientX-st.x,e.clientY-st.y);pan=null;if(mv>3)return}if(drg){const d=drg;drg=null;if(d.mv){pushSnap(d.snap);done();return}}
     if(single&&st&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<6&&e.type==='pointerup'){const h=pick(e),rf=h&&h.object.userData.ref;PL.ptPick=false;PL.pick=null;
       PL.sel=rf?(rf.t==='w'?{t:'w',k:rf.k}:{t:rf.t,id:rf.id}):null;if(rf)PL.acc.cfg=true;plAll()}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  el.addEventListener('wheel',e=>{e.preventDefault();T3.r=Math.max(1.5,Math.min(80,T3.r*(e.deltaY<0?.9:1.1)));draw()},{passive:false})}
+  el.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e,e.deltaY<0?.85:1.18)},{passive:false});
+  el.addEventListener('dblclick',e=>{const p=hitPt(e);if(p){T3.ctr.copy(p);draw()}})}
 
-function t3Zoom(z){if(!T3)return;if(z==='fit'){T3.th=.8;T3.ph=.75}else T3.r=Math.max(1.5,Math.min(80,T3.r*(z==='in'?.8:1.25)));T3.draw()}
+function t3Zoom(z){if(!T3)return;if(z==='fit'){T3.th=T3.C0.th;T3.ph=T3.C0.ph;T3.r=T3.C0.r;T3.ctr.copy(T3.ctr0)}else T3.r=Math.max(.3,Math.min(250,T3.r*(z==='in'?.8:1.25)));T3.draw()}
 function t3Resize(){if(!T3)return;const W=T3.box.clientWidth,H=T3.box.clientHeight;T3.ren.setSize(W,H);T3.cam.aspect=W/H;T3.cam.updateProjectionMatrix();T3.draw()}
 function t3Dispose(){if(!T3)return;try{T3.geos.forEach(g=>g.dispose());T3.mats.forEach(m=>m.dispose());T3.ren.dispose();T3.ren.domElement.remove()}catch(e){}T3=null}
 
