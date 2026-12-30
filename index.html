@@ -336,7 +336,7 @@ dialog h2{font-size:28px}
 .plc{position:relative;min-height:0;overflow:hidden;background:var(--panel)}
 #plS{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 #pl3{position:absolute;inset:0;touch-action:none;background:var(--panel)}#pl3 canvas{display:block}
-body.plon #syncB,body.plon .syncb{display:none!important}.pltb[hidden],.plln[hidden]{display:none!important}
+body.plon #syncB,body.plon .syncb:not(#smoUpd){display:none!important}.pltb[hidden],.plln[hidden]{display:none!important}
 .dap{max-width:min(560px,96vw);width:560px}.daph{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 #apB h4{margin:14px 0 6px}#apB .aprow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}#apB input[type=color]{width:46px;height:34px;border:1px solid var(--line);border-radius:8px;padding:2px;background:none}#apB input[type=range]{width:150px}
 .galh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.galh button{border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:5px 4px;font-size:11px;font-weight:700;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}.galh button[aria-pressed="true"]{border-color:var(--or);background:rgba(240,138,29,.1);color:var(--orD)}.galh em{font-style:normal;font-weight:600;font-size:10px;opacity:.65}.mhat{width:100%;height:30px}
